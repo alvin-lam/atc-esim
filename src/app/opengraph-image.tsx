@@ -33,7 +33,7 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>
-            Land connected. Skip the roaming bill.
+            Arrive connected. Skip the roaming bill.
           </div>
           <div style={{ fontSize: 34, color: "#5d6470" }}>
             Travel eSIMs for 170+ countries · Instant QR code delivery

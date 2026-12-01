@@ -46,7 +46,7 @@ export default async function Home() {
           {destinations.length}+ countries · plans from {formatPrice(lowest)}
         </p>
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-          Land connected. Skip the roaming bill.
+          Arrive connected. Skip the roaming bill.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-muted">
           Buy a travel eSIM before you fly. Scan the QR code, switch it on when you land, and you&apos;re online on a local
