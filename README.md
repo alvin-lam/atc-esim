@@ -39,6 +39,9 @@ npm run dev
 | `NEXT_PUBLIC_SITE_URL` | Public URL used for Stripe redirects. |
 | `NEXT_PUBLIC_STORE_NAME` | Store name shown in the header. Defaults to "All Trips Considered eSIM". |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown on failure screens and in the footer. |
+| `RESEND_API_KEY` | Resend API key for emailing QR codes. Email is off until this and `EMAIL_FROM` are set. |
+| `EMAIL_FROM` | Sender on your Resend-verified domain, e.g. `All Trips Considered eSIM <esim@alltripsconsidered.com>`. |
+| `EMAIL_REPLY_TO`, `EMAIL_BCC` | Optional reply-to address, and a copy of every eSIM email for your records. |
 
 ### Stripe webhook
 
@@ -57,7 +60,7 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 
 - **Top up your ROAM balance.** Checkout stays closed while the balance is below an order's wholesale cost.
 - **Ask ROAM for scopes you may want later.** The current key cannot read data packs (`packs:read`).
-- **Email delivery.** Customers see their QR code on the success page and get Stripe's receipt. The receipt does not contain the QR code. Add an email provider if you want to send it.
+- **Email delivery.** Set `RESEND_API_KEY` and `EMAIL_FROM` to email each customer their QR code as soon as the eSIM is issued. Each order is emailed once (Resend idempotency key plus an `email_sent` flag on the Stripe PaymentIntent). If sending fails, it is logged and the QR code is still on the order page.
 
 ## Deploy to Vercel
 

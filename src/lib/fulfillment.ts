@@ -4,6 +4,8 @@ import QRCode from "qrcode";
 import { stripe } from "./stripe";
 import { decodeLines } from "./cart-codec";
 import { createOrder, getEsim, getOrder, listEsims, RoamError, type Loose } from "./roam";
+import { emailConfigured, sendEsimEmail } from "./email";
+import { STORE_NAME, SUPPORT_EMAIL } from "./config";
 
 /**
  * Turns a paid Stripe Checkout Session into ROAM eSIMs.
@@ -79,7 +81,42 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
 
   const esims = await esimsForOrder(orderId);
   if (esims.length === 0 || esims.every((e) => !e.activationCode)) return { state: "provisioning", orderId };
-  return { state: "delivered", orderId, email: session.customer_details?.email, esims };
+
+  const email = session.customer_details?.email;
+  if (email && pi.metadata.email_sent !== "true" && emailConfigured()) {
+    await emailQrCodes(session, pi, orderId, email, esims);
+  }
+  return { state: "delivered", orderId, email, esims };
+}
+
+/** Emails the QR codes once per order. Failures are logged, never thrown. */
+async function emailQrCodes(
+  session: Stripe.Checkout.Session,
+  pi: Stripe.PaymentIntent,
+  orderId: string,
+  to: string,
+  esims: DeliveredEsim[],
+) {
+  // The success URL was stored with a {CHECKOUT_SESSION_ID} placeholder; it points at this order's page.
+  const orderUrl = (session.success_url ?? "").replace("{CHECKOUT_SESSION_ID}", session.id);
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || (orderUrl ? new URL(orderUrl).origin : "");
+  const sent = await sendEsimEmail(to, `esim-email-${session.id}`, {
+    storeName: STORE_NAME,
+    siteUrl,
+    orderId,
+    orderUrl: orderUrl || siteUrl,
+    esims,
+    supportEmail: SUPPORT_EMAIL || undefined,
+  });
+  if (sent) {
+    try {
+      await stripe().paymentIntents.update(pi.id, { metadata: { email_sent: "true" } });
+    } catch (err) {
+      // Resend's idempotency key still prevents a duplicate within 24 hours.
+      console.error("[fulfillment] email sent but could not mark it on the payment", session.id, err);
+    }
+  }
 }
 
 function friendlyReason(err: RoamError): string {
