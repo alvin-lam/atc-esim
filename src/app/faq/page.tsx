@@ -143,7 +143,7 @@ export default function FaqPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Frequently asked questions</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Frequently Asked Questions</h1>
       <p className="mt-2 text-muted">Everything you need to know about buying and using a travel eSIM from {STORE_NAME}.</p>
 
       <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
