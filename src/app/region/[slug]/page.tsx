@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCatalog, getRegionPlans } from "@/lib/catalog";
+import { flagEmoji } from "@/lib/format";
+import { PlanGrid } from "@/components/plan-grid";
+
+export async function generateStaticParams() {
+  const { regions } = await getCatalog();
+  return regions.slice(0, 2).map((r) => ({ slug: r.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/region/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const { region } = await getRegionPlans(slug);
+  return { title: region ? `${region.name} eSIM` : "Region" };
+}
+
+export default async function RegionPage({ params }: PageProps<"/region/[slug]">) {
+  const { slug } = await params;
+  const { region, plans } = await getRegionPlans(slug);
+  if (!region || plans.length === 0) notFound();
+
+  // Plans under one name can differ slightly in coverage; list the widest.
+  const countries = plans.reduce((a, p) => (p.countries.length > a.length ? p.countries : a), plans[0].countries);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+      <nav className="text-sm text-muted">
+        <Link href="/#regions" className="hover:text-ink">
+          Multi-country plans
+        </Link>{" "}
+        / {region.name}
+      </nav>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{region.name} eSIM</h1>
+      <p className="mt-1 text-muted">One eSIM that works in {countries.length} countries.</p>
+
+      <section className="mt-10">
+        <PlanGrid plans={plans} />
+      </section>
+
+      <section className="mt-14">
+        <h2 className="mb-4 text-xl font-semibold tracking-tight">Countries covered</h2>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {countries.map((c) => (
+            <li key={c.code} className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">
+              <span className="flag">{flagEmoji(c.code)}</span>
+              {c.name}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

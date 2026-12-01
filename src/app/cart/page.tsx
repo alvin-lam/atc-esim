@@ -1,0 +1,117 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useCart } from "@/components/cart";
+import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
+import { MAX_QTY_PER_LINE } from "@/lib/config";
+
+export default function CartPage() {
+  const { lines, ready, subtotalCents, setQuantity, remove } = useCart();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function checkout() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: lines.map((l) => ({ code: l.plan.code, quantity: l.quantity })) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
+      window.location.href = data.url;
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  if (!ready) return <div className="mx-auto max-w-3xl px-4 pt-12 text-muted sm:px-6">Loading your cart…</div>;
+
+  if (lines.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 pt-16 text-center sm:px-6">
+        <h1 className="text-3xl font-semibold tracking-tight">Your cart is empty</h1>
+        <p className="mt-2 text-muted">Find a plan for your next trip.</p>
+        <Link href="/" className="mt-6 inline-block rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover">
+          Browse destinations
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 pt-10 sm:px-6">
+      <h1 className="text-3xl font-semibold tracking-tight">Your cart</h1>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+        <ul className="h-fit divide-y divide-line rounded-2xl border border-line bg-card">
+          {lines.map(({ plan, quantity }) => (
+            <li key={plan.code} className="flex flex-wrap items-center gap-4 p-5">
+              <span className="flag text-3xl">{plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}</span>
+              <div className="min-w-0 flex-1">
+                <Link href={`/plan/${plan.code}`} className="font-medium hover:underline">
+                  {plan.coverageName}
+                </Link>
+                <p className="text-sm text-muted">
+                  {formatData(plan.dataMb, plan.daily)} · {formatDays(plan.days)}
+                </p>
+              </div>
+              <div className="flex items-center rounded-lg border border-line">
+                <button
+                  type="button"
+                  aria-label={`Decrease quantity of ${plan.coverageName}`}
+                  onClick={() => setQuantity(plan.code, quantity - 1)}
+                  disabled={quantity <= 1}
+                  className="px-3 py-1.5 text-lg disabled:opacity-30"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center tabular-nums">{quantity}</span>
+                <button
+                  type="button"
+                  aria-label={`Increase quantity of ${plan.coverageName}`}
+                  onClick={() => setQuantity(plan.code, quantity + 1)}
+                  disabled={quantity >= MAX_QTY_PER_LINE}
+                  className="px-3 py-1.5 text-lg disabled:opacity-30"
+                >
+                  +
+                </button>
+              </div>
+              <p className="w-20 text-right font-medium tabular-nums">{formatPrice(plan.priceCents * quantity, plan.currency)}</p>
+              <button type="button" onClick={() => remove(plan.code)} className="text-sm text-muted hover:text-danger">
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <aside className="h-fit rounded-2xl border border-line bg-card p-6">
+          <div className="flex justify-between text-lg font-semibold">
+            <span>Total</span>
+            <span className="tabular-nums">{formatPrice(subtotalCents)}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted">One eSIM per quantity. Taxes included where applicable.</p>
+          <button
+            type="button"
+            onClick={checkout}
+            disabled={busy}
+            className="mt-6 w-full rounded-xl bg-brand px-5 py-3.5 font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
+          >
+            {busy ? "Redirecting to payment…" : "Checkout"}
+          </button>
+          {error && (
+            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <p className="mt-4 text-xs text-muted">
+            Secure payment by Stripe. Check that your phone is unlocked and supports eSIM before you buy.
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}

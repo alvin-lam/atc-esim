@@ -1,0 +1,100 @@
+import Link from "next/link";
+import { getCatalog, POPULAR } from "@/lib/catalog";
+import { flagEmoji, formatPrice } from "@/lib/format";
+import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
+
+export default async function Home() {
+  const { destinations, regions, plans } = await getCatalog();
+
+  const entries: SearchEntry[] = [
+    ...destinations.map((d) => ({ href: `/country/${d.code.toLowerCase()}`, label: d.name, code: d.code, fromCents: d.fromCents })),
+    ...regions.map((r) => ({ href: `/region/${r.slug}`, label: r.name, fromCents: r.fromCents, hint: `${r.countryCount} countries` })),
+  ];
+  const popular = POPULAR.map((c) => destinations.find((d) => d.code === c)).filter((d) => d !== undefined);
+  const lowest = Math.min(...plans.map((p) => p.priceCents));
+
+  return (
+    <>
+      <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
+        <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
+          {destinations.length}+ countries · plans from {formatPrice(lowest)}
+        </p>
+        <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+          Land connected. Skip the roaming bill.
+        </h1>
+        <p className="mt-5 max-w-2xl text-lg text-muted">
+          Buy a travel eSIM before you fly. Scan the QR code, switch it on when you land, and you&apos;re online on a local
+          network.
+        </p>
+        <div className="mt-8">
+          <DestinationSearch entries={entries} />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-5 flex items-end justify-between">
+          <h2 className="text-2xl font-semibold tracking-tight">Popular destinations</h2>
+          <Link href="/destinations" className="text-sm font-medium text-brand hover:underline">
+            All {destinations.length} countries →
+          </Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {popular.map((d) => (
+            <li key={d.code}>
+              <Link
+                href={`/country/${d.code.toLowerCase()}`}
+                className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm"
+              >
+                <span className="flag text-3xl">{flagEmoji(d.code)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{d.name}</span>
+                  <span className="text-sm text-muted">from {formatPrice(d.fromCents)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="regions" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+        <h2 className="text-2xl font-semibold tracking-tight">Multi-country plans</h2>
+        <p className="mt-1 text-muted">One eSIM for the whole trip.</p>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {regions.map((r) => (
+            <li key={r.slug}>
+              <Link
+                href={`/region/${r.slug}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 transition hover:border-ink/25 hover:shadow-sm"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{r.name}</span>
+                  <span className="text-sm text-muted">
+                    {r.countryCount} countries · {r.planCount} {r.planCount === 1 ? "plan" : "plans"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm text-muted">from {formatPrice(r.fromCents)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+        <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>
+        <ol className="mt-5 grid gap-4 md:grid-cols-3">
+          {[
+            ["Pick a plan", "Choose your destination, data and number of days. Pay securely with card, Apple Pay or Google Pay."],
+            ["Install in a minute", "Your QR code appears right after payment. Scan it, or tap Install on iPhone or Android."],
+            ["Switch on when you land", "Turn on the eSIM line and data roaming at your destination. Keep your usual number for calls."],
+          ].map(([title, text], i) => (
+            <li key={title} className="rounded-2xl border border-line bg-card p-6">
+              <span className="grid size-8 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{i + 1}</span>
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-1.5 text-sm text-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}

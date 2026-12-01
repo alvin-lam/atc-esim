@@ -1,0 +1,171 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { listAllProducts, type RoamProduct } from "./roam";
+import { slugify } from "./format";
+
+/** A plan as shown to shoppers. Contains no wholesale pricing. */
+export type Plan = {
+  code: string;
+  name: string;
+  /** Country name, or region name such as "Europe (40+ areas)". */
+  coverageName: string;
+  kind: "country" | "region";
+  /** Country code for single-country plans, region slug for regional plans. */
+  coverageKey: string;
+  priceCents: number;
+  compareAtCents: number | null;
+  currency: string;
+  dataMb: number;
+  days: number;
+  daily: boolean;
+  speed: string;
+  countries: { code: string; name: string; operators: string[] }[];
+  voice: { inboundMinutes: number; outboundMinutes: number; smsCount: number } | null;
+};
+
+export type Destination = {
+  code: string;
+  name: string;
+  planCount: number;
+  fromCents: number;
+  /** True when the country is only covered by multi-country plans. */
+  regionalOnly?: boolean;
+};
+
+export type Region = {
+  slug: string;
+  name: string;
+  countryCount: number;
+  planCount: number;
+  fromCents: number;
+};
+
+export type Catalog = {
+  plans: Plan[];
+  destinations: Destination[];
+  regions: Region[];
+  /** Wholesale cents by plan code. Server-only; never pass to client components. */
+  wholesale: Record<string, number>;
+};
+
+// "Europe (40+ areas) 3GB 30Days" -> "Europe (40+ areas)"
+// "Global (160+ areas) 2GB 365Days (with Voice & SMS)" -> "Global (160+ areas)"
+// "North America 1.5GB/Day" -> "North America"
+const SUFFIX = /\s+[\d.]+\s*(MB|GB)(\/Day)?(\s+\d+\s*Days?)?(\s.*)?$/i;
+
+export function regionNameFromProduct(name: string): string {
+  return name.replace(SUFFIX, "").replace(/(\S)\(/g, "$1 (").trim() || name;
+}
+
+function toPlan(p: RoamProduct): Plan {
+  const isRegion = p.locationNetworkList.length > 1;
+  const sell = p.promotionalPriceCents ?? p.retailPriceCents;
+  const coverageName = isRegion ? regionNameFromProduct(p.name) : p.locationNetworkList[0]?.locationName ?? p.region;
+  return {
+    code: p.code,
+    name: p.name,
+    coverageName,
+    kind: isRegion ? "region" : "country",
+    coverageKey: isRegion ? slugify(coverageName) : p.region,
+    priceCents: sell,
+    compareAtCents: p.promotionalPriceCents != null ? p.retailPriceCents : null,
+    currency: p.currency,
+    dataMb: Math.round(p.dataBytes / 2 ** 20),
+    days: p.duration.amount,
+    daily: p.isDailyPlan,
+    speed: p.speed,
+    countries: p.locationNetworkList
+      .map((l) => ({
+        code: l.locationCode,
+        name: l.locationName,
+        operators: [...new Set(l.operatorList.map((o) => `${o.operatorName} (${o.networkType})`))],
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    voice: p.voiceSmsAllowance,
+  };
+}
+
+/** Full catalog, cached for an hour so pages don't hit the API on every request. */
+export async function getCatalog(): Promise<Catalog> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog");
+
+  const products = await listAllProducts();
+  const plans = products
+    .filter((p) => p.currency === "USD" && p.retailPriceCents > 0)
+    .map(toPlan)
+    .sort((a, b) => a.priceCents - b.priceCents);
+
+  const wholesale: Record<string, number> = {};
+  for (const p of products) wholesale[p.code] = p.price;
+
+  const dest = new Map<string, Destination>();
+  const reg = new Map<string, Region>();
+  for (const plan of plans) {
+    if (plan.kind === "country") {
+      const c = plan.countries[0];
+      const d = dest.get(c.code) ?? { code: c.code, name: c.name, planCount: 0, fromCents: Infinity };
+      d.planCount++;
+      d.fromCents = Math.min(d.fromCents, plan.priceCents);
+      dest.set(c.code, d);
+    } else {
+      const r = reg.get(plan.coverageKey) ?? {
+        slug: plan.coverageKey,
+        name: plan.coverageName,
+        countryCount: 0,
+        planCount: 0,
+        fromCents: Infinity,
+      };
+      r.planCount++;
+      r.countryCount = Math.max(r.countryCount, plan.countries.length);
+      r.fromCents = Math.min(r.fromCents, plan.priceCents);
+      reg.set(plan.coverageKey, r);
+    }
+  }
+
+  // Countries with no plan of their own are still reachable through regional plans.
+  for (const plan of plans) {
+    if (plan.kind !== "region") continue;
+    for (const c of plan.countries) {
+      const existing = dest.get(c.code);
+      if (existing && !existing.regionalOnly) continue;
+      const d = existing ?? { code: c.code, name: c.name, planCount: 0, fromCents: Infinity, regionalOnly: true };
+      d.planCount++;
+      d.fromCents = Math.min(d.fromCents, plan.priceCents);
+      dest.set(c.code, d);
+    }
+  }
+
+  return {
+    plans,
+    destinations: [...dest.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    regions: [...reg.values()].sort((a, b) => a.countryCount - b.countryCount || a.name.localeCompare(b.name)),
+    wholesale,
+  };
+}
+
+export async function getPlan(code: string): Promise<Plan | undefined> {
+  const { plans } = await getCatalog();
+  return plans.find((p) => p.code === code);
+}
+
+/** Plans for one country: its own plans plus regional plans that cover it. */
+export async function getCountryPlans(countryCode: string) {
+  const { plans, destinations } = await getCatalog();
+  const code = countryCode.toUpperCase();
+  const destination = destinations.find((d) => d.code === code);
+  const local = plans.filter((p) => p.kind === "country" && p.coverageKey === code);
+  const regional = plans.filter((p) => p.kind === "region" && p.countries.some((c) => c.code === code));
+  const name = destination?.name ?? regional[0]?.countries.find((c) => c.code === code)?.name;
+  return { code, name, local, regional };
+}
+
+export async function getRegionPlans(slug: string) {
+  const { plans, regions } = await getCatalog();
+  const region = regions.find((r) => r.slug === slug);
+  return { region, plans: plans.filter((p) => p.kind === "region" && p.coverageKey === slug) };
+}
+
+/** Popular travel destinations, shown first on the home page when present in the catalog. */
+export const POPULAR = ["US", "JP", "GB", "FR", "IT", "ES", "TH", "MX", "TR", "KR", "DE", "AU"];
