@@ -1,0 +1,26 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "atc-esim",
+	"compatibility_date": "2026-11-29",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference used by OpenNext for cache revalidation; must match "name".
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "atc-esim"
+		}
+	],
+	"r2_buckets": [
+		{
+			// Stores cached pages and the ROAM catalog.
+			"binding": "NEXT_INC_CACHE_R2_BUCKET",
+			"bucket_name": "atc-esim-cache"
+		}
+	],
+	"observability": { "enabled": true }
+}

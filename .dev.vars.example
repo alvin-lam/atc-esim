@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run preview` (Cloudflare's local runtime).
+NEXTJS_ENV=development
+ROAM_API_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=

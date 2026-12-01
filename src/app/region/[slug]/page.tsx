@@ -5,6 +5,9 @@ import { getCatalog, getRegionPlans } from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
 
+/** Rebuild this page from the catalog at most once an hour. */
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   const { regions } = await getCatalog();
   return regions.slice(0, 2).map((r) => ({ slug: r.slug }));

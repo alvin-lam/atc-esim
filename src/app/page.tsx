@@ -3,6 +3,9 @@ import { getCatalog, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
 
+/** Rebuild this page from the catalog at most once an hour. */
+export const revalidate = 3600;
+
 export default async function Home() {
   const { destinations, regions, plans } = await getCatalog();
 

@@ -3,6 +3,9 @@ import Link from "next/link";
 import { getCatalog } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 
+/** Rebuild this page from the catalog at most once an hour. */
+export const revalidate = 3600;
+
 export const metadata: Metadata = { title: "All destinations" };
 
 export default async function DestinationsPage() {

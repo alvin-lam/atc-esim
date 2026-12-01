@@ -6,6 +6,9 @@ import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
 import { AddToCart } from "@/components/add-to-cart";
 import { toCartPlan } from "@/components/plan-card";
 
+/** Rebuild this page from the catalog at most once an hour. */
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   const { plans } = await getCatalog();
   return plans.slice(0, 1).map((p) => ({ code: p.code }));

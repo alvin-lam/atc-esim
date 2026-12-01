@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { listAllProducts, type RoamProduct } from "./roam";
 import { slugify } from "./format";
 
@@ -86,11 +86,9 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export async function getCatalog(): Promise<Catalog> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("catalog");
+export const getCatalog = unstable_cache(buildCatalog, ["catalog-v1"], { revalidate: 3600, tags: ["catalog"] });
 
+async function buildCatalog(): Promise<Catalog> {
   const products = await listAllProducts();
   const plans = products
     .filter((p) => p.currency === "USD" && p.retailPriceCents > 0)

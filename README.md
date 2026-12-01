@@ -59,9 +59,28 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 - **Ask ROAM for scopes you may want later.** The current key cannot read data packs (`packs:read`).
 - **Email delivery.** Customers see their QR code on the success page and get Stripe's receipt. The receipt does not contain the QR code. Add an email provider if you want to send it.
 
+## Deploy to Cloudflare Workers
+
+The app runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). Cached pages and the catalog are stored in an R2 bucket named `atc-esim-cache` (see `wrangler.jsonc`).
+
+```bash
+npx wrangler login
+npx wrangler r2 bucket create atc-esim-cache
+npx wrangler secret put ROAM_API_KEY
+npx wrangler secret put STRIPE_SECRET_KEY
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
+ROAM_API_KEY=... npm run deploy
+```
+
+`ROAM_API_KEY` is needed twice: as a Worker secret for live requests, and in the shell for the build, which prerenders pages from the catalog. Set `NEXT_PUBLIC_*` variables in the shell before `npm run deploy`, because they are baked in at build time.
+
+To test in Cloudflare's local runtime first, copy `.dev.vars.example` to `.dev.vars`, fill it in, and run `npm run preview`.
+
+Cloudflare doesn't fully support Next.js Cache Components yet, so this app uses classic caching (`unstable_cache` and `revalidate`).
+
 ## Notes
 
 - The ROAM API sends duplicate `Access-Control-Allow-Origin` headers, which browsers reject. All ROAM calls therefore run on the server, which also keeps the key private.
 - The ROAM API allows 8 requests per second. Catalog pages are fetched one at a time with retry on HTTP 429.
 - Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set). Wholesale prices never reach the browser.
-- This project uses Next.js 16 with Cache Components. See `AGENTS.md`.
+- This project uses Next.js 16. See `AGENTS.md`.

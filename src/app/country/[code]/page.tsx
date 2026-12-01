@@ -5,6 +5,9 @@ import { getCountryPlans, POPULAR } from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
 
+/** Rebuild this page from the catalog at most once an hour. */
+export const revalidate = 3600;
+
 export async function generateStaticParams() {
   return POPULAR.slice(0, 4).map((c) => ({ code: c.toLowerCase() }));
 }
