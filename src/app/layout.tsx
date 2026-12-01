@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
@@ -21,11 +22,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartProvider>
           <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-                <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-brand text-sm font-bold text-white">
-                  {STORE_NAME.slice(0, 1)}
-                </span>
-                {STORE_NAME}
+              <Link
+                href="/"
+                className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-semibold tracking-tight sm:text-lg"
+              >
+                <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10 shrink-0" />
+                <span className="min-w-0">{STORE_NAME}</span>
               </Link>
               <nav className="flex items-center gap-1 sm:gap-4">
                 <Link href="/destinations" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">

@@ -1,4 +1,4 @@
-# ATC eSIM storefront
+# All Trips Considered eSIM storefront
 
 A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and takes payment with Stripe Checkout.
 
@@ -37,7 +37,7 @@ npm run dev
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for the webhook below. |
 | `NEXT_PUBLIC_SITE_URL` | Public URL used for Stripe redirects. |
-| `NEXT_PUBLIC_STORE_NAME` | Store name shown in the header. Defaults to "ATC eSIM". |
+| `NEXT_PUBLIC_STORE_NAME` | Store name shown in the header. Defaults to "All Trips Considered eSIM". |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown on failure screens and in the footer. |
 
 ### Stripe webhook

@@ -1,4 +1,4 @@
-export const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME || "ATC eSIM";
+export const STORE_NAME = process.env.NEXT_PUBLIC_STORE_NAME || "All Trips Considered eSIM";
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "";
 
 /** Largest quantity of one plan allowed in a single checkout. */
