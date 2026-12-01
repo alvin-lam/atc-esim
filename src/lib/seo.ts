@@ -9,11 +9,11 @@ const SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: `${STORE_NAME}: travel eSIMs for 170+ countries`,
+  alt: `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries`,
 };
 
 export const SITE_DESCRIPTION =
-  "Buy a travel eSIM for 170+ countries in minutes. Instant QR code delivery, local data networks, no roaming fees and no physical SIM.";
+  "Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries with instant QR code delivery, local network data and no physical SIM.";
 
 /**
  * Metadata for one page: title, description, canonical URL and social previews.

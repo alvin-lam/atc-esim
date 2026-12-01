@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 // or every page would inherit the home page's canonical.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${STORE_NAME} · Travel data in 170+ countries`, template: `%s · ${STORE_NAME}` },
+  title: { default: `Travel eSIMs for 170+ countries · ${STORE_NAME}`, template: `%s · ${STORE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: STORE_NAME,
   openGraph: { type: "website", siteName: STORE_NAME, locale: "en_US" },

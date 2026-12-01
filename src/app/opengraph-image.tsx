@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import { STORE_NAME } from "@/lib/config";
 
 // The image shown when a link to the store is shared (social media, chat apps).
-export const alt = `${STORE_NAME}: travel eSIMs for 170+ countries`;
+export const alt = `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

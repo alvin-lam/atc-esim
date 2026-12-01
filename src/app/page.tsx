@@ -4,14 +4,19 @@ import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
 import { JsonLd } from "@/components/json-ld";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
-import { pageMeta, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
+import { pageMeta, SITE_URL } from "@/lib/seo";
 
-export const metadata = pageMeta({
-  title: `${STORE_NAME}: travel eSIMs for 170+ countries`,
-  description: SITE_DESCRIPTION,
-  path: "/",
-  absoluteTitle: true,
-});
+export async function generateMetadata() {
+  // Lead with the headline and include the live lowest price.
+  const { plans } = await getCatalog();
+  const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
+  return pageMeta({
+    title: `Travel eSIMs for 170+ countries · ${STORE_NAME}`,
+    description: `Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries from ${from}, with instant QR code delivery and local network data.`,
+    path: "/",
+    absoluteTitle: true,
+  });
+}
 
 const siteJsonLd = [
   {
