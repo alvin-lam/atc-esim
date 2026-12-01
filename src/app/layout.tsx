@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </footer>
         </CartProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
