@@ -110,6 +110,13 @@ export default function CartPage() {
           <p className="mt-4 text-xs text-muted">
             Secure payment by Stripe. Check that your phone is unlocked and supports eSIM before you buy.
           </p>
+          <p className="mt-2 text-xs text-muted">
+            <strong className="font-medium text-ink">All sales are final.</strong> No refunds or exchanges once an
+            eSIM has been activated.{" "}
+            <Link href="/faq#refunds" className="underline underline-offset-2 hover:text-ink">
+              Refund policy
+            </Link>
+          </p>
         </aside>
       </div>
     </div>

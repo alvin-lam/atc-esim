@@ -39,6 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/#how" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:block">
                   How it works
                 </Link>
+                <Link href="/faq" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
+                  FAQ
+                </Link>
                 <CartLink />
               </nav>
             </div>
@@ -49,11 +52,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <p>
                 © {STORE_NAME}. Prices in USD. Your phone must be unlocked and eSIM-compatible.
               </p>
-              {SUPPORT_EMAIL && (
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">
-                  {SUPPORT_EMAIL}
-                </a>
-              )}
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <Link href="/faq" className="hover:text-ink">
+                  FAQ
+                </Link>
+                <Link href="/faq#refunds" className="hover:text-ink">
+                  Refund policy
+                </Link>
+                {SUPPORT_EMAIL && (
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">
+                    {SUPPORT_EMAIL}
+                  </a>
+                )}
+              </div>
             </div>
           </footer>
         </CartProvider>
