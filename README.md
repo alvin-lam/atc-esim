@@ -78,6 +78,21 @@ To test in Cloudflare's local runtime first, copy `.dev.vars.example` to `.dev.v
 
 Cloudflare doesn't fully support Next.js Cache Components yet, so this app uses classic caching (`unstable_cache` and `revalidate`).
 
+### Automatic deploys
+
+Two ways to redeploy on every push to `main`. Use **one** of them, or each push deploys twice.
+
+- **GitHub Actions** (`.github/workflows/deploy-cloudflare.yml`). GitHub builds the site and uploads it, so Cloudflare never needs access to the repo. In **Settings → Secrets and variables → Actions**, add:
+  - Secrets: `CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" token template), `CLOUDFLARE_ACCOUNT_ID`, `ROAM_API_KEY`
+  - Variables: `NEXT_PUBLIC_SITE_URL`, and optionally `NEXT_PUBLIC_STORE_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`
+- **Cloudflare's Git integration** (Workers & Pages → Import a repository). Build command `npx opennextjs-cloudflare build`, deploy command `npx opennextjs-cloudflare deploy`. The "Cloudflare Workers and Pages" GitHub app must have access to this repo, or the build fails at "Cloning repository".
+
+Runtime secrets (`ROAM_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) live on the Worker either way, under **Settings → Variables and Secrets**. They are kept across deploys.
+
+### Vercel (planned)
+
+Vercel is a possible future host. The app runs there without code changes; only the Cloudflare files (`wrangler.jsonc`, `open-next.config.ts`) would go unused.
+
 ## Notes
 
 - The ROAM API sends duplicate `Access-Control-Allow-Origin` headers, which browsers reject. All ROAM calls therefore run on the server, which also keeps the key private.

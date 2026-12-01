@@ -1,0 +1,58 @@
+name: Deploy to Cloudflare
+
+# Builds the storefront on GitHub and uploads it to Cloudflare Workers,
+# so Cloudflare never needs access to this repository.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push replaces a queued one.
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ROAM_API_KEY: ${{ secrets.ROAM_API_KEY }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ROAM_API_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Add the repository secret $name (Settings > Secrets and variables > Actions)."; missing=1; fi
+          done
+          exit $missing
+
+      - run: npm ci
+
+      - name: Build
+        env:
+          # The build prerenders pages from the ROAM catalog.
+          ROAM_API_KEY: ${{ secrets.ROAM_API_KEY }}
+          # Public settings are baked in at build time.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_STORE_NAME: ${{ vars.NEXT_PUBLIC_STORE_NAME }}
+          NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx opennextjs-cloudflare deploy
