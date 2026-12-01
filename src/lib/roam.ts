@@ -109,14 +109,20 @@ type ProductPage = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Retries a read-only call when the API rate-limits it (max 8 requests/second per key). */
-async function withRateLimitRetry<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
+/**
+ * Retries a read-only call on temporary failures: timeouts, network errors,
+ * server errors and rate limits (max 8 requests/second per key). ROAM can be
+ * slow at times, and the build loads the catalog, so one slow request
+ * shouldn't fail a deploy. Never used for order creation.
+ */
+async function withRetry<T>(fn: () => Promise<T>, attempts = 4): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await fn();
     } catch (err) {
-      if (!(err instanceof RoamError) || err.status !== 429 || i >= attempts) throw err;
-      await sleep(400 * i + Math.random() * 300);
+      if (!(err instanceof RoamError) || !err.transient || i >= attempts) throw err;
+      console.warn(`[roam] attempt ${i} failed (${err.message}), retrying`);
+      await sleep(1000 * i + Math.random() * 500);
     }
   }
 }
@@ -126,7 +132,7 @@ export async function listAllProducts(): Promise<RoamProduct[]> {
   const products: RoamProduct[] = [];
   // Sequential on purpose: parallel pages can trip the API's per-second rate limit.
   for (let page = 1, totalPages = 1; page <= totalPages; page++) {
-    const res = await withRateLimitRetry(() =>
+    const res = await withRetry(() =>
       roamFetch<ProductPage>("/v1/products/list", { method: "POST", body: { page, perPage } }),
     );
     totalPages = res.data.pagination.totalPages;
