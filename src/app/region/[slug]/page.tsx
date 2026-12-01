@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { getCatalog, getRegionPlans } from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
+import { JsonLd } from "@/components/json-ld";
+import { regionSeo } from "@/lib/seo-content";
+import { pageMeta } from "@/lib/seo";
 
 /** Rebuild this page from the catalog at most once an hour. */
 export const revalidate = 3600;
@@ -15,8 +18,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/region/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const { region } = await getRegionPlans(slug);
-  return { title: region ? `${region.name} eSIM` : "Region" };
+  const seo = await regionSeo(slug);
+  return seo ? pageMeta(seo) : { title: "Not found", robots: { index: false } };
 }
 
 export default async function RegionPage({ params }: PageProps<"/region/[slug]">) {
@@ -26,9 +29,11 @@ export default async function RegionPage({ params }: PageProps<"/region/[slug]">
 
   // Plans under one name can differ slightly in coverage; list the widest.
   const countries = plans.reduce((a, p) => (p.countries.length > a.length ? p.countries : a), plans[0].countries);
+  const seo = await regionSeo(slug);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+      {seo && <JsonLd data={seo.jsonLd} />}
       <nav className="text-sm text-muted">
         <Link href="/#regions" className="hover:text-ink">
           Multi-country plans

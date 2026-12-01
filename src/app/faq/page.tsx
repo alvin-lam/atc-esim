@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/json-ld";
 
-export const metadata: Metadata = {
-  title: "FAQ",
-  description: "Answers about buying, installing and using a travel eSIM, plus our refund policy.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Travel eSIM FAQ: installing, activation and refunds",
+  description:
+    "Answers about buying, installing and using a travel eSIM: phone compatibility, when your plan starts, keeping your number, and our refund policy.",
+  path: "/faq",
+});
 
 type Faq = { id: string; q: string; a: string[] };
 
@@ -142,7 +146,7 @@ export default function FaqPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Frequently Asked Questions</h1>
       <p className="mt-2 text-muted">Everything you need to know about buying and using a travel eSIM from {STORE_NAME}.</p>
 

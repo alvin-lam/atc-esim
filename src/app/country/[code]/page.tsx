@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { getCountryPlans, POPULAR } from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
+import { JsonLd } from "@/components/json-ld";
+import { countrySeo } from "@/lib/seo-content";
+import { pageMeta } from "@/lib/seo";
 
 /** Rebuild this page from the catalog at most once an hour. */
 export const revalidate = 3600;
@@ -14,8 +17,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/country/[code]">): Promise<Metadata> {
   const { code } = await params;
-  const { name } = await getCountryPlans(code);
-  return { title: name ? `${name} eSIM` : "Destination" };
+  const seo = await countrySeo(code);
+  return seo ? pageMeta(seo) : { title: "Not found", robots: { index: false } };
 }
 
 export default async function CountryPage({ params }: PageProps<"/country/[code]">) {
@@ -24,9 +27,11 @@ export default async function CountryPage({ params }: PageProps<"/country/[code]
   if (!name || (local.length === 0 && regional.length === 0)) notFound();
 
   const operators = [...new Set(local.flatMap((p) => p.countries[0]?.operators ?? []))];
+  const seo = await countrySeo(code);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+      {seo && <JsonLd data={seo.jsonLd} />}
       <nav className="text-sm text-muted">
         <Link href="/destinations" className="hover:text-ink">
           Destinations

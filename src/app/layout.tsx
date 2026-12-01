@@ -5,14 +5,22 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+// Site-wide defaults. Canonical URLs are set per page (see pageMeta), never here,
+// or every page would inherit the home page's canonical.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: `${STORE_NAME} · Travel data in 170+ countries`, template: `%s · ${STORE_NAME}` },
-  description: "Buy a travel eSIM in minutes. Instant QR code delivery, no roaming fees, no physical SIM.",
+  description: SITE_DESCRIPTION,
+  applicationName: STORE_NAME,
+  openGraph: { type: "website", siteName: STORE_NAME, locale: "en_US" },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

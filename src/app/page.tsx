@@ -2,6 +2,28 @@ import Link from "next/link";
 import { getCatalog, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
+import { JsonLd } from "@/components/json-ld";
+import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { pageMeta, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
+
+export const metadata = pageMeta({
+  title: `${STORE_NAME}: travel eSIMs for 170+ countries`,
+  description: SITE_DESCRIPTION,
+  path: "/",
+  absoluteTitle: true,
+});
+
+const siteJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: STORE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon.png`,
+    ...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {}),
+  },
+  { "@context": "https://schema.org", "@type": "WebSite", name: STORE_NAME, url: SITE_URL },
+];
 
 /** Rebuild this page from the catalog at most once an hour. */
 export const revalidate = 3600;
@@ -18,6 +40,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={siteJsonLd} />
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
         <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
           {destinations.length}+ countries · plans from {formatPrice(lowest)}

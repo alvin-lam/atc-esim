@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCatalog } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
+import { pageMeta } from "@/lib/seo";
 
 /** Rebuild this page from the catalog at most once an hour. */
 export const revalidate = 3600;
 
-export const metadata: Metadata = { title: "All destinations" };
+export const metadata: Metadata = pageMeta({
+  title: "All destinations: travel eSIMs for 170+ countries",
+  description:
+    "Browse travel eSIMs for 170+ countries and territories, A to Z. Compare data plans and prices, and get your QR code instantly after checkout.",
+  path: "/destinations",
+});
 
 export default async function DestinationsPage() {
   const { destinations } = await getCatalog();

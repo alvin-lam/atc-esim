@@ -5,6 +5,9 @@ import { getCatalog, getPlan } from "@/lib/catalog";
 import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
 import { AddToCart } from "@/components/add-to-cart";
 import { toCartPlan } from "@/components/plan-card";
+import { JsonLd } from "@/components/json-ld";
+import { planSeo } from "@/lib/seo-content";
+import { pageMeta } from "@/lib/seo";
 
 /** Rebuild this page from the catalog at most once an hour. */
 export const revalidate = 3600;
@@ -16,14 +19,15 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/plan/[code]">): Promise<Metadata> {
   const { code } = await params;
-  const plan = await getPlan(code);
-  return { title: plan ? `${plan.coverageName} ${formatData(plan.dataMb, plan.daily)} · ${formatDays(plan.days)}` : "Plan" };
+  const seo = await planSeo(code);
+  return seo ? pageMeta(seo) : { title: "Not found", robots: { index: false } };
 }
 
 export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
   const { code } = await params;
   const plan = await getPlan(code);
   if (!plan) notFound();
+  const seo = await planSeo(code);
 
   const back =
     plan.kind === "country"
@@ -44,6 +48,7 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+      {seo && <JsonLd data={seo.jsonLd} />}
       <nav className="text-sm text-muted">
         <Link href={back.href} className="hover:text-ink">
           {back.label}

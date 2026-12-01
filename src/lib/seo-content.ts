@@ -1,0 +1,148 @@
+import "server-only";
+import type { Plan } from "./catalog";
+import { getCountryPlans, getPlan, getRegionPlans } from "./catalog";
+import { STORE_NAME } from "./config";
+import { formatData, formatDays, formatPrice } from "./format";
+import { breadcrumbs, SITE_URL } from "./seo";
+
+/**
+ * Titles, descriptions and structured data for catalog pages, built from the
+ * live catalog so every page gets unique, accurate text. Both generateMetadata
+ * and the page render use these, so they can't drift apart.
+ */
+
+export type PageSeo = { title: string; description: string; path: string; jsonLd: unknown[] };
+
+const BRAND = { "@type": "Brand", name: STORE_NAME };
+const IN_STOCK = "https://schema.org/InStock";
+// Matches the refund policy: all sales are final once an eSIM is activated.
+const RETURN_POLICY = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "US",
+  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+};
+
+const dollars = (cents: number) => (cents / 100).toFixed(2);
+
+function carriers(plans: Plan[], max = 3): string[] {
+  const names = plans.flatMap((p) => p.countries.flatMap((c) => c.operators.map((o) => o.replace(/\s*\(.*\)$/, ""))));
+  return [...new Set(names)].slice(0, max);
+}
+
+function aggregateProduct(name: string, description: string, path: string, plans: Plan[]) {
+  const prices = plans.map((p) => p.priceCents);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    description,
+    image: `${SITE_URL}/opengraph-image`,
+    brand: BRAND,
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "USD",
+      lowPrice: dollars(Math.min(...prices)),
+      highPrice: dollars(Math.max(...prices)),
+      offerCount: plans.length,
+      availability: IN_STOCK,
+      url: `${SITE_URL}${path}`,
+    },
+  };
+}
+
+export async function countrySeo(code: string): Promise<PageSeo | null> {
+  const { name, local, regional } = await getCountryPlans(code);
+  const plans = local.length ? local : regional;
+  if (!name || plans.length === 0) return null;
+
+  const path = `/country/${code.toLowerCase()}`;
+  const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
+  const ops = carriers(local);
+  const description = local.length
+    ? `Buy a ${name} travel eSIM from ${from}. ${local.length} data plans on ${ops.length ? ops.join(", ") : "local networks"}. Instant QR code delivery, no roaming fees.`
+    : `Travel eSIM for ${name} from ${from}. ${regional.length} multi-country data plans that work in ${name}. Instant QR code delivery, no roaming fees.`;
+
+  return {
+    title: `${name} eSIM: data plans from ${from}`,
+    description,
+    path,
+    jsonLd: [
+      breadcrumbs([
+        { name: "Destinations", path: "/destinations" },
+        { name, path },
+      ]),
+      aggregateProduct(`${name} eSIM`, description, path, plans),
+    ],
+  };
+}
+
+export async function regionSeo(slug: string): Promise<PageSeo | null> {
+  const { region, plans } = await getRegionPlans(slug);
+  if (!region || plans.length === 0) return null;
+
+  const path = `/region/${slug}`;
+  const from = formatPrice(region.fromCents);
+  const description = `One ${region.name} eSIM for ${region.countryCount} countries, from ${from}. ${plans.length} data plans with instant QR code delivery and no roaming fees.`;
+
+  return {
+    title: `${region.name} eSIM: ${region.countryCount} countries from ${from}`,
+    description,
+    path,
+    jsonLd: [
+      breadcrumbs([
+        { name: "Home", path: "/" },
+        { name: region.name, path },
+      ]),
+      aggregateProduct(`${region.name} eSIM`, description, path, plans),
+    ],
+  };
+}
+
+export async function planSeo(code: string): Promise<PageSeo | null> {
+  const plan = await getPlan(code);
+  if (!plan) return null;
+
+  const path = `/plan/${plan.code}`;
+  const data = formatData(plan.dataMb, plan.daily);
+  const days = formatDays(plan.days);
+  const price = formatPrice(plan.priceCents, plan.currency);
+  const where = plan.kind === "country" ? plan.coverageName : `${plan.coverageName} (${plan.countries.length} countries)`;
+  const description = `${where} eSIM with ${data} of ${plan.speed} data for ${days}, ${price}.${
+    plan.voice ? " Includes calls and SMS." : ""
+  } Instant QR code delivery, no roaming fees.`;
+  const parent =
+    plan.kind === "country"
+      ? { name: plan.coverageName, path: `/country/${plan.coverageKey.toLowerCase()}` }
+      : { name: plan.coverageName, path: `/region/${plan.coverageKey}` };
+
+  return {
+    title: `${plan.coverageName} eSIM ${data}, ${days}: ${price}`,
+    description,
+    path,
+    jsonLd: [
+      breadcrumbs([
+        { name: "Destinations", path: "/destinations" },
+        parent,
+        { name: `${data}, ${days}`, path },
+      ]),
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: `${plan.coverageName} eSIM ${data} ${days}`,
+        sku: plan.code,
+        description,
+        image: `${SITE_URL}/opengraph-image`,
+        brand: BRAND,
+        offers: {
+          "@type": "Offer",
+          price: dollars(plan.priceCents),
+          priceCurrency: plan.currency,
+          availability: IN_STOCK,
+          url: `${SITE_URL}${path}`,
+          seller: { "@type": "Organization", name: STORE_NAME },
+          hasMerchantReturnPolicy: RETURN_POLICY,
+        },
+      },
+    ],
+  };
+}
