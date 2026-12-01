@@ -59,39 +59,14 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 - **Ask ROAM for scopes you may want later.** The current key cannot read data packs (`packs:read`).
 - **Email delivery.** Customers see their QR code on the success page and get Stripe's receipt. The receipt does not contain the QR code. Add an email provider if you want to send it.
 
-## Deploy to Cloudflare Workers
+## Deploy to Vercel
 
-The app runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). Cached pages and the catalog are stored in an R2 bucket named `atc-esim-cache` (see `wrangler.jsonc`).
+1. In Vercel, click **Add New → Project** and import `alvin-lam/atc-esim` from GitHub. Vercel detects Next.js; keep the default build settings.
+2. Under **Environment Variables**, add the variables from the table above. `ROAM_API_KEY` is needed during the build too, because pages are prerendered from the catalog.
+3. Click **Deploy**. Every push to `main` then redeploys, and other branches get preview URLs.
+4. Set `NEXT_PUBLIC_SITE_URL` to the production URL, create the Stripe webhook for that URL, add `STRIPE_WEBHOOK_SECRET`, and redeploy so the new values take effect.
 
-```bash
-npx wrangler login
-npx wrangler r2 bucket create atc-esim-cache
-npx wrangler secret put ROAM_API_KEY
-npx wrangler secret put STRIPE_SECRET_KEY
-npx wrangler secret put STRIPE_WEBHOOK_SECRET
-ROAM_API_KEY=... npm run deploy
-```
-
-`ROAM_API_KEY` is needed twice: as a Worker secret for live requests, and in the shell for the build, which prerenders pages from the catalog. Set `NEXT_PUBLIC_*` variables in the shell before `npm run deploy`, because they are baked in at build time.
-
-To test in Cloudflare's local runtime first, copy `.dev.vars.example` to `.dev.vars`, fill it in, and run `npm run preview`.
-
-Cloudflare doesn't fully support Next.js Cache Components yet, so this app uses classic caching (`unstable_cache` and `revalidate`).
-
-### Automatic deploys
-
-Two ways to redeploy on every push to `main`. Use **one** of them, or each push deploys twice.
-
-- **GitHub Actions** (`.github/workflows/deploy-cloudflare.yml`). GitHub builds the site and uploads it, so Cloudflare never needs access to the repo. In **Settings → Secrets and variables → Actions**, add:
-  - Secrets: `CLOUDFLARE_API_TOKEN` (from the "Edit Cloudflare Workers" token template), `CLOUDFLARE_ACCOUNT_ID`, `ROAM_API_KEY`
-  - Variables: `NEXT_PUBLIC_SITE_URL`, and optionally `NEXT_PUBLIC_STORE_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`
-- **Cloudflare's Git integration** (Workers & Pages → Import a repository). Build command `npx opennextjs-cloudflare build`, deploy command `npx opennextjs-cloudflare deploy`. The "Cloudflare Workers and Pages" GitHub app must have access to this repo, or the build fails at "Cloning repository".
-
-Runtime secrets (`ROAM_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) live on the Worker either way, under **Settings → Variables and Secrets**. They are kept across deploys.
-
-### Vercel (planned)
-
-Vercel is a possible future host. The app runs there without code changes; only the Cloudflare files (`wrangler.jsonc`, `open-next.config.ts`) would go unused.
+Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pro plan.
 
 ## Notes
 

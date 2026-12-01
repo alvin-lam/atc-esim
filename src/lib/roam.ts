@@ -146,7 +146,7 @@ export async function createOrder(idempotencyKey: string, products: OrderLine[])
   return roamFetch<Loose>("/v1/orders/create", {
     method: "POST",
     body: { idempotencyKey, products },
-    timeoutMs: 60_000,
+    timeoutMs: 45_000, // leaves room for Stripe calls within the 60 s route limit
   });
 }
 

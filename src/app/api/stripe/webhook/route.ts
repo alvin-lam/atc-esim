@@ -3,6 +3,9 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { fulfillCheckoutSession } from "@/lib/fulfillment";
 
+/** Allows for a slow ROAM order (up to 45 s) plus the Stripe calls around it. */
+export const maxDuration = 60;
+
 /**
  * Stripe webhook. Subscribe it to:
  *   checkout.session.completed

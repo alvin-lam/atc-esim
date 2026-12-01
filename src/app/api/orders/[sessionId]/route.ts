@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { fulfillCheckoutSession } from "@/lib/fulfillment";
 import { stripeConfigured } from "@/lib/stripe";
 
+/** Allows for a slow ROAM order (up to 45 s) plus the Stripe calls around it. */
+export const maxDuration = 60;
+
 /**
  * Order status for the success page. The Checkout Session id acts as an
  * unguessable access token, like Stripe's own hosted receipt links.
