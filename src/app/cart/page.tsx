@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/components/cart";
-import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
+import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
 import { MAX_QTY_PER_LINE } from "@/lib/config";
 
 export default function CartPage() {
@@ -57,6 +57,7 @@ export default function CartPage() {
                 </Link>
                 <p className="text-sm text-muted">
                   {formatData(plan.dataMb, plan.daily)} · {formatDays(plan.days)}
+                  {plan.ipRoute && ` · ${IP_ROUTE_LABEL[plan.ipRoute]}`}
                 </p>
               </div>
               <div className="flex items-center rounded-lg border border-line">

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCountryPlans, POPULAR } from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
+import { IpRouteNote } from "@/components/ip-route-note";
 import { JsonLd } from "@/components/json-ld";
 import { countrySeo } from "@/lib/seo-content";
 import { pageMeta } from "@/lib/seo";
@@ -49,6 +50,11 @@ export default async function CountryPage({ params }: PageProps<"/country/[code]
       {local.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-4 text-xl font-semibold tracking-tight">Plans for {name}</h2>
+          {local.some((p) => p.ipRoute) && (
+            <div className="mb-6">
+              <IpRouteNote countryCode={code.toUpperCase()} countryName={name} />
+            </div>
+          )}
           <PlanGrid plans={local} />
         </section>
       )}

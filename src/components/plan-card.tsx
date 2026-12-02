@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Plan } from "@/lib/catalog";
-import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
+import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
 import { AddToCart } from "./add-to-cart";
 import type { CartPlan } from "./cart";
 
@@ -15,6 +15,7 @@ export function toCartPlan(p: Plan): CartPlan {
     daily: p.daily,
     priceCents: p.priceCents,
     currency: p.currency,
+    ipRoute: p.ipRoute,
   };
 }
 
@@ -45,6 +46,9 @@ export function PlanCard({ plan, showCoverage = false }: { plan: Plan; showCover
         <li className="rounded-full bg-brand-soft px-2.5 py-1 text-brand">{plan.speed}</li>
         {plan.daily && <li className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800">Daily plan</li>}
         <li className="rounded-full bg-paper px-2.5 py-1 text-muted">{plan.voice ? "Data + calls & SMS" : "Data only"}</li>
+        {plan.ipRoute && (
+          <li className="rounded-full border border-line px-2.5 py-1 text-ink">{IP_ROUTE_LABEL[plan.ipRoute]}</li>
+        )}
       </ul>
       <div className="mt-5 flex items-center gap-3">
         <div className="flex-1">

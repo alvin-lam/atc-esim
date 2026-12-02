@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { listAllProducts, type RoamProduct } from "./roam";
-import { slugify } from "./format";
+import { slugify, type IpRoute } from "./format";
 
 /** A plan as shown to shoppers. Contains no wholesale pricing. */
 export type Plan = {
@@ -21,6 +21,11 @@ export type Plan = {
   speed: string;
   countries: { code: string; name: string; operators: string[] }[];
   voice: { inboundMinutes: number; outboundMinutes: number; smsCount: number } | null;
+  /**
+   * Set only in countries where ROAM sells both versions of a plan: "hk" for the
+   * standard plan (routed through Hong Kong), "local" for the "(nonhkip)" one.
+   */
+  ipRoute?: IpRoute;
 };
 
 export type Destination = {
@@ -86,7 +91,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(buildCatalog, ["catalog-v1"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(buildCatalog, ["catalog-v2"], { revalidate: 3600, tags: ["catalog"] });
 
 async function buildCatalog(): Promise<Catalog> {
   const products = await listAllProducts();
@@ -94,6 +99,14 @@ async function buildCatalog(): Promise<Catalog> {
     .filter((p) => p.currency === "USD" && p.retailPriceCents > 0)
     .map(toPlan)
     .sort((a, b) => a.priceCents - b.priceCents);
+
+  // Label Hong Kong and local IP plans, but only in countries that offer both,
+  // so shoppers can tell look-alike plans apart.
+  const isLocalIp = (p: Plan) => /\(nonhkip\)/i.test(p.name);
+  const withLocalIp = new Set(plans.filter((p) => p.kind === "country" && isLocalIp(p)).map((p) => p.coverageKey));
+  for (const p of plans) {
+    if (p.kind === "country" && withLocalIp.has(p.coverageKey)) p.ipRoute = isLocalIp(p) ? "local" : "hk";
+  }
 
   const wholesale: Record<string, number> = {};
   for (const p of products) wholesale[p.code] = p.price;

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCatalog, getPlan } from "@/lib/catalog";
-import { flagEmoji, formatData, formatDays, formatPrice } from "@/lib/format";
+import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
+import { IpRouteNote } from "@/components/ip-route-note";
 import { AddToCart } from "@/components/add-to-cart";
 import { toCartPlan } from "@/components/plan-card";
 import { JsonLd } from "@/components/json-ld";
@@ -40,6 +41,7 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
     ["Speed", plan.speed],
     ["Coverage", plan.kind === "country" ? plan.coverageName : `${plan.countries.length} countries`],
     ["Activation", "Starts when you connect at your destination"],
+    ...(plan.ipRoute ? ([["Internet exit", IP_ROUTE_LABEL[plan.ipRoute]]] as [string, string][]) : []),
     ["Plan code", plan.code],
   ];
   if (plan.voice) {
@@ -79,6 +81,12 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
               </div>
             ))}
           </dl>
+
+          {plan.ipRoute && (
+            <div className="mt-6">
+              <IpRouteNote countryCode={plan.coverageKey} countryName={plan.coverageName} />
+            </div>
+          )}
 
           <h2 className="mt-10 text-lg font-semibold">Networks</h2>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">

@@ -1,3 +1,11 @@
+/**
+ * Where a plan's internet traffic exits. In some Asia-Pacific countries ROAM
+ * sells each plan in two versions: one routed through Hong Kong, and one marked
+ * "(nonhkip)" that uses a local IP address.
+ */
+export type IpRoute = "hk" | "local";
+export const IP_ROUTE_LABEL: Record<IpRoute, string> = { hk: "Hong Kong IP", local: "Local IP" };
+
 export function formatPrice(cents: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",

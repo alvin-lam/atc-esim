@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { MAX_LINES, MAX_QTY_PER_LINE } from "@/lib/config";
+import type { IpRoute } from "@/lib/format";
 
 /** Display snapshot only. Prices are re-checked on the server at checkout. */
 export type CartPlan = {
@@ -14,6 +15,7 @@ export type CartPlan = {
   daily: boolean;
   priceCents: number;
   currency: string;
+  ipRoute?: IpRoute;
 };
 export type CartLine = { plan: CartPlan; quantity: number };
 

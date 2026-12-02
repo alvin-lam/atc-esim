@@ -3,7 +3,7 @@ import { getCatalog } from "@/lib/catalog";
 import { getBalanceCents } from "@/lib/roam";
 import { stripe, stripeConfigured } from "@/lib/stripe";
 import { encodeLines, type PaidLine } from "@/lib/cart-codec";
-import { formatData, formatDays } from "@/lib/format";
+import { formatData, formatDays, IP_ROUTE_LABEL } from "@/lib/format";
 import { MAX_LINES, MAX_QTY_PER_LINE, STORE_NAME } from "@/lib/config";
 
 type Body = { items?: { code?: unknown; quantity?: unknown }[] };
@@ -66,7 +66,14 @@ export async function POST(req: NextRequest) {
         unit_amount: l.plan.priceCents,
         product_data: {
           name: `${l.plan.coverageName} eSIM`,
-          description: `${formatData(l.plan.dataMb, l.plan.daily)} · ${formatDays(l.plan.days)} · ${l.plan.code}`,
+          description: [
+            formatData(l.plan.dataMb, l.plan.daily),
+            formatDays(l.plan.days),
+            l.plan.ipRoute && IP_ROUTE_LABEL[l.plan.ipRoute],
+            l.plan.code,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           metadata: { plan_code: l.code },
         },
       },
