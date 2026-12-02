@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCatalog, POPULAR } from "@/lib/catalog";
+import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
 import { JsonLd } from "@/components/json-ld";
@@ -35,6 +35,9 @@ export const revalidate = 3600;
 
 export default async function Home() {
   const { destinations, regions, plans } = await getCatalog();
+  // Worldwide plans get their own section; the rest are regional.
+  const globalRegions = regions.filter(isGlobalRegion).sort((a, b) => a.countryCount - b.countryCount);
+  const regionalOnly = regions.filter((r) => !isGlobalRegion(r));
 
   const entries: SearchEntry[] = [
     ...destinations.map((d) => ({ href: `/country/${d.code.toLowerCase()}`, label: d.name, code: d.code, fromCents: d.fromCents })),
@@ -58,7 +61,16 @@ export default async function Home() {
           network.
         </p>
         <div className="mt-8">
-          <DestinationSearch entries={entries} />
+          <DestinationSearch
+            entries={entries}
+            popular={popular.slice(0, 6).map((d) => ({
+              href: `/country/${d.code.toLowerCase()}`,
+              label: d.name,
+              code: d.code,
+              fromCents: d.fromCents,
+            }))}
+            totalCount={destinations.length}
+          />
         </div>
       </section>
 
@@ -91,7 +103,7 @@ export default async function Home() {
         <h2 className="text-2xl font-semibold tracking-tight">Multi-country plans</h2>
         <p className="mt-1 text-muted">One eSIM for the whole trip.</p>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {regions.map((r) => (
+          {regionalOnly.map((r) => (
             <li key={r.slug}>
               <Link
                 href={`/region/${r.slug}`}
@@ -109,6 +121,47 @@ export default async function Home() {
           ))}
         </ul>
       </section>
+
+      {globalRegions.length > 0 && (
+        <section id="global" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+          <h2 className="text-2xl font-semibold tracking-tight">Global plans</h2>
+          <p className="mt-1 text-muted">One eSIM that works across 100+ countries. Made for multi-stop trips.</p>
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {globalRegions.map((r) => {
+              const withVoice = plans.some((p) => p.kind === "region" && p.coverageKey === r.slug && p.voice);
+              return (
+                <li key={r.slug}>
+                  <Link
+                    href={`/region/${r.slug}`}
+                    className="flex h-full flex-col gap-3 rounded-2xl border border-brand/20 bg-brand-soft p-5 transition hover:border-brand/50 hover:shadow-sm"
+                  >
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 font-semibold">
+                          <span aria-hidden className="flag text-xl">🌍</span>
+                          <span className="truncate">{r.name}</span>
+                        </span>
+                        <span className="mt-1 block text-sm text-muted">
+                          {r.countryCount} countries · {r.planCount} {r.planCount === 1 ? "plan" : "plans"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right text-sm text-muted">
+                        from
+                        <span className="block text-lg font-semibold text-ink">{formatPrice(r.fromCents)}</span>
+                      </span>
+                    </span>
+                    {withVoice && (
+                      <span className="w-fit rounded-full bg-card px-2.5 py-1 text-xs font-medium text-brand">
+                        Includes calls &amp; SMS
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
         <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>

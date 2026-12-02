@@ -143,6 +143,11 @@ async function buildCatalog(): Promise<Catalog> {
   };
 }
 
+/** Worldwide plans ("Global (120+ areas)", "Global139", ...) as opposed to one region. */
+export function isGlobalRegion(r: { name: string }): boolean {
+  return /^global/i.test(r.name.trim());
+}
+
 export async function getPlan(code: string): Promise<Plan | undefined> {
   const { plans } = await getCatalog();
   return plans.find((p) => p.code === code);
