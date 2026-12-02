@@ -45,6 +45,7 @@ const ALIASES: Record<string, string[]> = {
   SG: ["singapore"],
   CW: ["curacao", "netherlands antilles", "antilles", "willemstad"],
   SX: ["st maarten", "saint martin", "st martin"],
+  VG: ["bvi", "virgin islands", "tortola", "virgin gorda"],
   "BQ-BO": ["bonaire", "caribbean netherlands"],
   "BQ-SA": ["caribbean netherlands"],
   "BQ-SE": ["st eustatius", "statia", "caribbean netherlands"],

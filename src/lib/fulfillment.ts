@@ -294,7 +294,7 @@ async function esimsForOrder(orderId: string): Promise<{ esims: DeliveredEsim[];
 
 /** ROAM's plan names, with the same place names the store uses (see REGION_NAMES in catalog.ts). */
 function displayPlanName(name: string): string {
-  return name.replace(/China \(mainland HK Macao\)/i, "China (Mainland, HK & Macao)").replace(/China mainland/i, "China").replace(/(Taiwan|Hong Kong|Macao) \(China\)/gi, "$1");
+  return name.replace(/China \(mainland HK Macao\)/i, "China (Mainland, HK & Macao)").replace(/China mainland/i, "China").replace(/(Taiwan|Hong Kong|Macao) \(China\)/gi, "$1").replace(/Virgin Islands- British/i, "British Virgin Islands");
 }
 
 async function toDelivered(e: Loose): Promise<DeliveredEsim> {

@@ -63,7 +63,7 @@ export function regionNameFromProduct(name: string): string {
 }
 
 /** Our own names for places ROAM names differently, by country code. */
-const COUNTRY_NAMES: Record<string, string> = { CN: "China", TW: "Taiwan", HK: "Hong Kong", MO: "Macao" };
+const COUNTRY_NAMES: Record<string, string> = { CN: "China", TW: "Taiwan", HK: "Hong Kong", MO: "Macao", VG: "British Virgin Islands" };
 /** Our own names for ROAM regions, by ROAM's name. */
 const REGION_NAMES: Record<string, string> = {
   "China (mainland HK Macao)": "China (Mainland, HK & Macao)",
@@ -126,7 +126,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v6"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v7"], { revalidate: 3600, tags: ["catalog"] });
 
 // Catalog loading state shared by everything in this server process. Pages and
 // API routes are bundled separately, so a plain module variable would give each
