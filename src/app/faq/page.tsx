@@ -8,7 +8,7 @@ import { Spelled } from "@/components/spelling";
 export const metadata: Metadata = pageMeta({
   title: "Travel eSIM FAQ: installing, activation and refunds",
   description:
-    "Answers about buying, installing and using a travel eSIM: phone compatibility, when your plan starts, keeping your number, and our refund policy.",
+    "Answers about buying, installing and using a travel eSIM: phone compatibility, when your plan starts, keeping your number, refunds and the restocking fee.",
   path: "/faq",
 });
 

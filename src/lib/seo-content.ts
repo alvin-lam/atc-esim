@@ -20,13 +20,10 @@ export type PageSeo = {
 
 const BRAND = { "@type": "Brand", name: STORE_NAME };
 const IN_STOCK = "https://schema.org/InStock";
-// The closest fit to the refund policy: no refunds once an eSIM is installed or
-// activated, and a 20% restocking fee on refunds before that.
-const RETURN_POLICY = {
-  "@type": "MerchantReturnPolicy",
-  applicableCountry: "US",
-  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-};
+// No MerchantReturnPolicy: schema.org's categories are built around shipped
+// returns and time windows. "Not permitted" would be wrong now that refunds are
+// allowed before install (minus a 20% restocking fee), and no window fits a rule
+// that ends at install. The policy is on /faq#refunds and /terms#refunds.
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
@@ -228,7 +225,6 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
           availability: IN_STOCK,
           url: `${SITE_URL}${path}`,
           seller: { "@type": "Organization", name: STORE_NAME },
-          hasMerchantReturnPolicy: RETURN_POLICY,
         },
       },
     ],
