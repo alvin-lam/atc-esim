@@ -132,33 +132,6 @@ export function PlanGrid({
               ))}
             </div>
           </div>
-          {ipChoices.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className="w-14 shrink-0 text-sm text-muted"
-                id={`${id}-ip`}
-              >
-                IP
-              </span>
-              <div
-                role="group"
-                aria-labelledby={`${id}-ip`}
-                className="flex flex-wrap gap-1.5"
-              >
-                {(["any", ...ipChoices] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setIp(r)}
-                    aria-pressed={ip === r}
-                    className={chip(ip === r)}
-                  >
-                    {r === "any" ? "Any" : IP_ROUTE_LABEL[r]}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           {dataFilters.length > 2 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span
@@ -181,6 +154,33 @@ export function PlanGrid({
                     className={chip(dataFilter.key === f.key)}
                   >
                     {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {ipChoices.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="w-14 shrink-0 text-sm text-muted"
+                id={`${id}-ip`}
+              >
+                IP
+              </span>
+              <div
+                role="group"
+                aria-labelledby={`${id}-ip`}
+                className="flex flex-wrap gap-1.5"
+              >
+                {(["any", ...ipChoices] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setIp(r)}
+                    aria-pressed={ip === r}
+                    className={chip(ip === r)}
+                  >
+                    {r === "any" ? "Any" : IP_ROUTE_LABEL[r]}
                   </button>
                 ))}
               </div>
