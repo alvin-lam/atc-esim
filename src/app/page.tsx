@@ -48,7 +48,7 @@ export default async function Home() {
       <JsonLd data={siteJsonLd} />
       <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
         <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
-          {destinations.length}+ countries · plans from {formatPrice(lowest)}
+          {destinations.length} countries · plans from {formatPrice(lowest)}
         </p>
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
           Arrive connected. Skip the roaming bill.

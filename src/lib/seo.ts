@@ -12,6 +12,9 @@ const SHARE_IMAGE = {
   alt: `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries`,
 };
 
+/** Roughly how many title characters search results display. */
+const MAX_TITLE = 60;
+
 export const SITE_DESCRIPTION =
   "Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries with instant QR code delivery, local network data and no physical SIM.";
 
@@ -32,9 +35,13 @@ export function pageMeta({
   /** Use the title as-is instead of appending the store name. */
   absoluteTitle?: boolean;
 }): Metadata {
-  const fullTitle = absoluteTitle ? title : `${title} · ${STORE_NAME}`;
+  // Search results show about 60 characters of a title. Add the store name only
+  // when it still fits; otherwise the useful part would be cut off. The store
+  // name is shown above each result anyway.
+  const branded = `${title} · ${STORE_NAME}`;
+  const fullTitle = absoluteTitle || branded.length > MAX_TITLE ? title : branded;
   return {
-    title: absoluteTitle ? { absolute: title } : title,
+    title: { absolute: fullTitle },
     description,
     alternates: { canonical: path },
     openGraph: {

@@ -24,6 +24,11 @@ const RETURN_POLICY = {
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
+/** First title that fits in a search result (about 60 characters), else the shortest. */
+function fitTitle(...candidates: string[]): string {
+  return candidates.find((t) => t.length <= 60) ?? candidates[candidates.length - 1];
+}
+
 function carriers(plans: Plan[], max = 3): string[] {
   const names = plans.flatMap((p) => p.countries.flatMap((c) => c.operators.map((o) => o.replace(/\s*\(.*\)$/, ""))));
   return [...new Set(names)].slice(0, max);
@@ -63,7 +68,7 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
     : `Travel eSIM for ${name} from ${from}. ${regional.length} multi-country data plans that work in ${name}. Instant QR code delivery, no roaming fees.`;
 
   return {
-    title: `${name} eSIM: data plans from ${from}`,
+    title: fitTitle(`${name} eSIM: data plans from ${from}`, `${name} eSIM from ${from}`, `${name} eSIM`),
     description,
     path,
     jsonLd: [
@@ -85,7 +90,11 @@ export async function regionSeo(slug: string): Promise<PageSeo | null> {
   const description = `One ${region.name} eSIM for ${region.countryCount} countries, from ${from}. ${plans.length} data plans with instant QR code delivery and no roaming fees.`;
 
   return {
-    title: `${region.name} eSIM: ${region.countryCount} countries from ${from}`,
+    title: fitTitle(
+      `${region.name} eSIM: ${region.countryCount} countries from ${from}`,
+      `${region.name} eSIM from ${from}`,
+      `${region.name} eSIM`,
+    ),
     description,
     path,
     jsonLd: [
@@ -116,7 +125,11 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
       : { name: plan.coverageName, path: `/region/${plan.coverageKey}` };
 
   return {
-    title: `${plan.coverageName} eSIM ${data}, ${days}: ${price}`,
+    title: fitTitle(
+      `${plan.coverageName} eSIM ${data}, ${days}: ${price}`,
+      `${plan.coverageName} ${data}, ${days}: ${price}`,
+      `${plan.coverageName} ${data}, ${days}`,
+    ),
     description,
     path,
     jsonLd: [
