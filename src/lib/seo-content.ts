@@ -2,13 +2,7 @@ import "server-only";
 import type { Plan } from "./catalog";
 import { getCountryPlans, getPlan, getRegionPlans } from "./catalog";
 import { STORE_NAME } from "./config";
-import {
-  formatData,
-  formatDays,
-  formatPrice,
-  IP_ROUTE_LABEL,
-  countAreas,
-} from "./format";
+import { formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "./format";
 import { breadcrumbs, SITE_URL } from "./seo";
 
 /**
@@ -17,12 +11,7 @@ import { breadcrumbs, SITE_URL } from "./seo";
  * and the page render use these, so they can't drift apart.
  */
 
-export type PageSeo = {
-  title: string;
-  description: string;
-  path: string;
-  jsonLd: unknown[];
-};
+export type PageSeo = { title: string; description: string; path: string; jsonLd: unknown[] };
 
 const BRAND = { "@type": "Brand", name: STORE_NAME };
 const IN_STOCK = "https://schema.org/InStock";
@@ -40,26 +29,15 @@ const plans_ = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** First title that fits in a search result (about 60 characters), else the shortest. */
 function fitTitle(...candidates: string[]): string {
-  return (
-    candidates.find((t) => t.length <= 60) ?? candidates[candidates.length - 1]
-  );
+  return candidates.find((t) => t.length <= 60) ?? candidates[candidates.length - 1];
 }
 
 function carriers(plans: Plan[], max = 3): string[] {
-  const names = plans.flatMap((p) =>
-    p.countries.flatMap((c) =>
-      c.operators.map((o) => o.replace(/\s*\(.*\)$/, "")),
-    ),
-  );
+  const names = plans.flatMap((p) => p.countries.flatMap((c) => c.operators.map((o) => o.replace(/\s*\(.*\)$/, ""))));
   return [...new Set(names)].slice(0, max);
 }
 
-function aggregateProduct(
-  name: string,
-  description: string,
-  path: string,
-  plans: Plan[],
-) {
+function aggregateProduct(name: string, description: string, path: string, plans: Plan[]) {
   const prices = plans.map((p) => p.priceCents);
   return {
     "@context": "https://schema.org",
@@ -95,11 +73,7 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
     : `Travel eSIM for ${name} from ${from}. ${plans_(regional.length, "regional data plan")} that work in ${name}. Instant QR code delivery, no roaming fees.`;
 
   return {
-    title: fitTitle(
-      `${name} eSIM: data plans from ${from}`,
-      `${name} eSIM from ${from}`,
-      `${name} eSIM`,
-    ),
+    title: fitTitle(`${name} eSIM: data plans from ${from}`, `${name} eSIM from ${from}`, `${name} eSIM`),
     description,
     path,
     jsonLd: [
@@ -146,10 +120,7 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
   const data = formatData(plan.dataMb, plan.daily);
   const days = formatDays(plan.days);
   const price = formatPrice(plan.priceCents, plan.currency);
-  const where =
-    plan.kind === "country"
-      ? plan.coverageName
-      : `${plan.coverageName} (${countAreas(plan.countries)} countries)`;
+  const where = plan.kind === "country" ? plan.coverageName : `${plan.coverageName} (${plan.countries.length} countries)`;
   // Hong Kong IP and Local IP versions of a plan are otherwise identical, so the
   // label keeps their titles and descriptions distinct.
   const ip = plan.ipRoute ? IP_ROUTE_LABEL[plan.ipRoute] : "";
@@ -158,10 +129,7 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
   } Instant QR code delivery, no roaming fees.`;
   const parent =
     plan.kind === "country"
-      ? {
-          name: plan.coverageName,
-          path: `/country/${plan.coverageKey.toLowerCase()}`,
-        }
+      ? { name: plan.coverageName, path: `/country/${plan.coverageKey.toLowerCase()}` }
       : { name: plan.coverageName, path: `/region/${plan.coverageKey}` };
 
   return {

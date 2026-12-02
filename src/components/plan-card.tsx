@@ -6,8 +6,6 @@ import {
   formatDays,
   formatPrice,
   IP_ROUTE_LABEL,
-  AREA_GROUPS,
-  countAreas,
 } from "@/lib/format";
 import { AddToCart } from "./add-to-cart";
 import type { CartPlan } from "./cart";
@@ -44,18 +42,7 @@ const GROUP_STYLE: Record<PlanGroup, string> = {
 
 /** "Also works in South Korea, Thailand, Singapore and 8 more." */
 function alsoWorksIn(plan: Plan, exceptCode: string): string {
-  // A group of islands counts and reads as one place.
-  const except = plan.countries.find((c) => c.code === exceptCode)?.group;
-  const others = [
-    ...new Map(
-      plan.countries
-        .filter((c) => c.code !== exceptCode && (!except || c.group !== except))
-        .map((c) => [
-          c.group ?? c.code,
-          { name: c.group ? (AREA_GROUPS[c.group] ?? c.name) : c.name },
-        ]),
-    ).values(),
-  ];
+  const others = plan.countries.filter((c) => c.code !== exceptCode);
   if (others.length === 0) return "";
   if (planGroup(plan) === "global")
     return `Also works in ${others.length} other countries worldwide.`;
@@ -101,7 +88,7 @@ export function PlanCard({
           </span>
           {plan.kind === "country"
             ? `${coverageFor.name} only`
-            : `${plan.coverageName} · ${countAreas(plan.countries)} countries`}
+            : `${plan.coverageName} · ${plan.countries.length} countries`}
         </p>
       )}
       <div className="flex items-baseline justify-between gap-3">
