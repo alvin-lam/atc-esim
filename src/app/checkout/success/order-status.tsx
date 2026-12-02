@@ -79,7 +79,9 @@ export function OrderStatus() {
   }
   if (status.state !== "delivered") {
     const text =
-      status.state === "awaiting_payment"
+      status.state === "loading"
+        ? "Checking your order…"
+        : status.state === "awaiting_payment"
         ? "Waiting for your payment to be confirmed…"
         : status.state === "provisioning"
           ? "Payment received. Setting up your eSIM…"
@@ -88,7 +90,9 @@ export function OrderStatus() {
       <div className="flex flex-col items-center py-16 text-center">
         <span className="size-10 animate-spin rounded-full border-4 border-brand-soft border-t-brand" aria-hidden />
         <p className="mt-5 text-lg font-medium" role="status">{text}</p>
-        <p className="mt-1 text-sm text-muted">This usually takes under a minute. Keep this page open.</p>
+        <p className="mt-1 text-sm text-muted">
+          {status.state === "loading" ? "One moment." : "This usually takes under a minute. Keep this page open."}
+        </p>
       </div>
     );
   }

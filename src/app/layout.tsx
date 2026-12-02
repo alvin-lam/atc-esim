@@ -21,7 +21,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US" },
   twitter: { card: "summary_large_image" },
-  robots: { index: true, follow: true },
+  // No site-wide robots tag: pages are indexable by default, and pages that
+  // shouldn't be (cart, checkout, 404) add their own "noindex".
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

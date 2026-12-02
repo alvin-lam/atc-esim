@@ -107,6 +107,15 @@ export function mappedCount(covered: Covered[]): number {
   return covered.filter((c) => IN_50.has(c.code)).length;
 }
 
+/**
+ * Covered places that are drawn only after zooming in. The world map uses
+ * simpler 1:110m outlines at normal size, which leave out small countries and
+ * islands; the detailed version loaded on zoom includes them.
+ */
+export function zoomOnly(covered: Covered[], mode: MapMode): Covered[] {
+  return mode === "world" ? covered.filter((c) => IN_50.has(c.code) && !IN_110.has(c.code)) : [];
+}
+
 // ---- Framing for regional maps ----
 
 /**

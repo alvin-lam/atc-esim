@@ -1,9 +1,17 @@
-import { mappedCount, MAP_SIZE, type Covered, type MapMode } from "@/lib/coverage-map";
+import { mappedCount, MAP_SIZE, zoomOnly, type Covered, type MapMode } from "@/lib/coverage-map";
 import { ZoomableImage } from "./zoomable-image";
 
 /** Map of covered countries for a region page, with a legend. */
 export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Covered[]; mode: MapMode }) {
   const missing = covered.length - mappedCount(covered);
+  const small = zoomOnly(covered, mode);
+  // Name a couple of well-known examples when they're among them.
+  const WELL_KNOWN = ["SG", "HK", "MT", "BH", "MU", "LU"];
+  const examples = small
+    .filter((c) => WELL_KNOWN.includes(c.code))
+    .sort((a, b) => WELL_KNOWN.indexOf(a.code) - WELL_KNOWN.indexOf(b.code))
+    .slice(0, 2)
+    .map((c) => c.name);
   return (
     <figure className="rounded-2xl border border-line bg-card p-4 sm:p-6">
       <ZoomableImage
@@ -20,9 +28,15 @@ export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Co
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
         </span>
-        {missing > 0 && (
+        {(small.length > 0 || missing > 0) && (
           <span className="basis-full text-xs">
-            {missing} covered {missing === 1 ? "area isn't" : "areas aren't"} shown on the map; see the full list below.
+            {small.length > 0 &&
+              `${small.length} small covered ${small.length === 1 ? "place" : "places"}${
+                examples.length ? `, such as ${examples.join(" and ")},` : ""
+              } ${small.length === 1 ? "appears" : "appear"} when you zoom in. `}
+            {missing > 0 &&
+              `${missing} covered ${missing === 1 ? "area isn't" : "areas aren't"} on the map at all. `}
+            See the full list below.
           </span>
         )}
       </figcaption>
