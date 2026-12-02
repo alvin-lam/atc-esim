@@ -18,10 +18,6 @@ export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Co
           <span aria-hidden className="size-3 rounded-sm bg-brand" /> Covered
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-full border-2 border-white bg-brand ring-1 ring-brand" /> Small
-          countries and territories
-        </span>
-        <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
         </span>
         {missing > 0 && (
