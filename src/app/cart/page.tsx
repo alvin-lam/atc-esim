@@ -1,15 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useCart } from "@/components/cart";
+import { useEffect, useRef, useState } from "react";
+import { useCart, type CartPlan } from "@/components/cart";
 import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
 import { MAX_QTY_PER_LINE } from "@/lib/config";
 
 export default function CartPage() {
-  const { lines, ready, subtotalCents, setQuantity, remove } = useCart();
+  const { lines, ready, subtotalCents, setQuantity, remove, refresh } = useCart();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Plans in the cart that are no longer sold. */
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const refreshed = useRef(false);
+
+  // Once per visit, swap saved prices for today's and flag plans no longer sold.
+  useEffect(() => {
+    if (!ready || refreshed.current || lines.length === 0) return;
+    refreshed.current = true;
+    fetch("/api/cart/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codes: lines.map((l) => l.plan.code) }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { plans?: Record<string, CartPlan> } | null) => {
+        if (!data?.plans) return;
+        refresh(data.plans);
+        setUnavailable(lines.map((l) => l.plan.code).filter((code) => !data.plans![code]));
+      })
+      .catch(() => {
+        /* keep the saved prices; checkout re-prices on the server anyway */
+      });
+  }, [ready, lines, refresh]);
+
+  const blocked = lines.some((l) => unavailable.includes(l.plan.code));
 
   async function checkout() {
     setBusy(true);
@@ -21,6 +46,7 @@ export default function CartPage() {
         body: JSON.stringify({ items: lines.map((l) => ({ code: l.plan.code, quantity: l.quantity })) }),
       });
       const data = await res.json().catch(() => ({}));
+      if (Array.isArray(data.unavailable)) setUnavailable(data.unavailable);
       if (!res.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
       window.location.href = data.url;
     } catch (e) {
@@ -59,6 +85,9 @@ export default function CartPage() {
                   {formatData(plan.dataMb, plan.daily)} · {formatDays(plan.days)}
                   {plan.ipRoute && ` · ${IP_ROUTE_LABEL[plan.ipRoute]}`}
                 </p>
+                {unavailable.includes(plan.code) && (
+                  <p className="mt-1 text-sm font-medium text-danger">No longer available. Remove it to check out.</p>
+                )}
               </div>
               <div className="flex items-center rounded-lg border border-line">
                 <button
@@ -98,11 +127,16 @@ export default function CartPage() {
           <button
             type="button"
             onClick={checkout}
-            disabled={busy}
+            disabled={busy || blocked}
             className="mt-6 w-full rounded-xl bg-brand px-5 py-3.5 font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
           >
             {busy ? "Redirecting to payment…" : "Checkout"}
           </button>
+          {blocked && !error && (
+            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">
+              Remove the plans marked &quot;No longer available&quot; to check out.
+            </p>
+          )}
           {error && (
             <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">
               {error}

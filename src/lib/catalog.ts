@@ -91,7 +91,28 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(buildCatalog, ["catalog-v2"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v2"], { revalidate: 3600, tags: ["catalog"] });
+
+// One rebuild at a time per server instance, and the last good catalog to fall
+// back on, so a ROAM outage doesn't send every visitor into its own slow rebuild.
+let inflight: Promise<Catalog> | null = null;
+let lastGood: Catalog | null = null;
+
+function loadCatalog(): Promise<Catalog> {
+  inflight ??= buildCatalog()
+    .then((catalog) => (lastGood = catalog))
+    .catch((err) => {
+      if (lastGood) {
+        console.error("[catalog] rebuild failed; serving the last good catalog", err);
+        return lastGood;
+      }
+      throw err;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
 
 async function buildCatalog(): Promise<Catalog> {
   const products = await listAllProducts();

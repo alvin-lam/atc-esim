@@ -28,9 +28,35 @@ type CartState = {
   setQuantity: (code: string, quantity: number) => void;
   remove: (code: string) => void;
   clear: () => void;
+  /** Replaces saved plan details (prices, names) with the server's current ones. */
+  refresh: (current: Record<string, CartPlan>) => void;
 };
 
 const CartContext = createContext<CartState | null>(null);
+
+/** True for a saved cart entry with every field the cart needs, in the right type. */
+function isCartLine(v: unknown): v is CartLine {
+  if (!v || typeof v !== "object") return false;
+  const { plan, quantity } = v as { plan?: Record<string, unknown>; quantity?: unknown };
+  return (
+    Number.isInteger(quantity) &&
+    (quantity as number) >= 1 &&
+    !!plan &&
+    typeof plan === "object" &&
+    typeof plan.code === "string" &&
+    typeof plan.coverageName === "string" &&
+    typeof plan.coverageKey === "string" &&
+    (plan.kind === "country" || plan.kind === "region") &&
+    typeof plan.dataMb === "number" &&
+    Number.isFinite(plan.dataMb) &&
+    typeof plan.days === "number" &&
+    Number.isFinite(plan.days) &&
+    typeof plan.daily === "boolean" &&
+    typeof plan.priceCents === "number" &&
+    Number.isFinite(plan.priceCents) &&
+    typeof plan.currency === "string"
+  );
+}
 const KEY = "atc-esim-cart-v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -39,9 +65,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
+      const saved: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
+      // Keep only entries in the current shape. A damaged or old-format cart
+      // must never break the site; bad entries are simply dropped.
+      const valid = Array.isArray(saved) ? saved.filter(isCartLine).slice(0, MAX_LINES) : [];
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from storage once on mount
-      if (Array.isArray(saved)) setLines(saved);
+      setLines(valid.map((l) => ({ ...l, quantity: Math.min(MAX_QTY_PER_LINE, l.quantity) })));
     } catch {
       /* storage unavailable */
     }
@@ -78,6 +107,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const remove = useCallback((code: string) => setLines((prev) => prev.filter((l) => l.plan.code !== code)), []);
   const clear = useCallback(() => setLines([]), []);
+  const refresh = useCallback(
+    (current: Record<string, CartPlan>) =>
+      setLines((prev) => prev.map((l) => (current[l.plan.code] ? { ...l, plan: current[l.plan.code] } : l))),
+    [],
+  );
 
   const value = useMemo<CartState>(
     () => ({
@@ -89,8 +123,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setQuantity,
       remove,
       clear,
+      refresh,
     }),
-    [lines, ready, add, setQuantity, remove, clear],
+    [lines, ready, add, setQuantity, remove, clear, refresh],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

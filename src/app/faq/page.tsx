@@ -118,7 +118,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "not-issued",
         q: "What if my eSIM can't be issued?",
         a: [
-          "If we can't issue your eSIM after you pay, your payment is refunded in full automatically, and the confirmation page tells you so.",
+          "If we can't issue your eSIM after you pay, we refund your payment in full automatically, and the confirmation page shows the status of your refund.",
         ],
       },
       {

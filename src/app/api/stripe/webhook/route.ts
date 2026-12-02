@@ -21,7 +21,8 @@ export async function POST(req: NextRequest) {
   try {
     event = await stripe().webhooks.constructEventAsync(await req.text(), signature, secret);
   } catch (err) {
-    return NextResponse.json({ error: `Invalid signature: ${(err as Error).message}` }, { status: 400 });
+    console.error("[webhook] signature check failed", (err as Error).message);
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {

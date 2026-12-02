@@ -7,10 +7,11 @@ import { useCart } from "@/components/cart";
 import type { DeliveredEsim, FulfillmentResult } from "@/lib/fulfillment";
 import { SUPPORT_EMAIL } from "@/lib/config";
 
-type Status = FulfillmentResult | { state: "not_found" } | { state: "loading" } | { state: "timeout" };
+type Status = FulfillmentResult | { state: "not_found" } | { state: "loading" } | { state: "timeout"; paid: boolean };
 
-const POLL_MS = 3000;
-const MAX_POLLS = 60; // about 3 minutes
+/** Check often at first, then less often, so a slow order doesn't flood the server. */
+const pollDelay = (polls: number) => (polls < 10 ? 3000 : 8000);
+const MAX_WAIT_MS = 3 * 60_000;
 
 export function OrderStatus() {
   const sessionId = useSearchParams().get("session_id");
@@ -21,6 +22,8 @@ export function OrderStatus() {
   useEffect(() => {
     if (!sessionId) return;
     let polls = 0;
+    let paid = false;
+    const started = Date.now();
     let timer: ReturnType<typeof setTimeout>;
     let cancelled = false;
 
@@ -32,11 +35,12 @@ export function OrderStatus() {
         if (cancelled) return;
         setStatus(data);
         if (data.state === "delivered" || data.state === "failed" || data.state === "not_found") return;
+        if (data.state === "processing" || data.state === "provisioning") paid = true;
       } catch {
         /* network blip: keep polling */
       }
-      if (polls >= MAX_POLLS) setStatus({ state: "timeout" });
-      else timer = setTimeout(tick, POLL_MS);
+      if (Date.now() - started >= MAX_WAIT_MS) setStatus({ state: "timeout", paid });
+      else timer = setTimeout(tick, pollDelay(polls));
     }
     tick();
     return () => {
@@ -65,15 +69,43 @@ export function OrderStatus() {
     return <Message title="Order not found" body="This link doesn't match an order. Check the link in your payment receipt." />;
   }
   if (status.state === "failed") {
+    const money = {
+      succeeded: " Your payment has been refunded in full. It can take 5 to 10 business days to appear on your statement.",
+      pending: " Your refund is being processed. It can take 5 to 10 business days to appear on your statement.",
+      failed: " We couldn't refund your card automatically, but we will make sure you get your money back.",
+      none: "",
+    }[status.refund];
+    // Show the support contact unless the refund is confirmed.
     return (
-      <Message title="We couldn't issue your eSIM" tone="error" body={<>{status.reason}{!status.refunded && contact}</>} />
+      <Message
+        title="We couldn't issue your eSIM"
+        tone="error"
+        body={
+          <>
+            {status.reason}
+            {money}
+            {status.refund !== "succeeded" && contact}
+          </>
+        }
+      />
     );
   }
   if (status.state === "timeout") {
-    return (
+    // Only say the payment went through if Stripe confirmed it.
+    return status.paid ? (
       <Message
         title="Your eSIM is taking longer than usual"
         body={<>Your payment went through. Refresh this page in a few minutes to see your QR code. Keep this link.{contact}</>}
+      />
+    ) : (
+      <Message
+        title="We haven't received your payment yet"
+        body={
+          <>
+            If you completed payment, refresh this page in a few minutes. If you didn&apos;t, nothing has been charged and
+            you can return to your cart to try again.
+          </>
+        }
       />
     );
   }
@@ -99,14 +131,14 @@ export function OrderStatus() {
 
   return (
     <div>
-      <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">Order {status.orderId}</p>
+      <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">Order {status.orderRef}</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Your eSIM is ready</h1>
       <p className="mt-2 text-muted">
         Install it now while you have Wi-Fi, then turn it on when you land. Bookmark this page: it is your copy of the QR
         code{status.email ? `, and your receipt was sent to ${status.email}` : ""}.
       </p>
       <p className="mt-3 rounded-xl bg-paper px-4 py-3 text-sm text-muted">
-        <strong className="font-semibold text-ink">Save your order number: {status.orderId}.</strong> If you lose this
+        <strong className="font-semibold text-ink">Save your order number: {status.orderRef}.</strong> If you lose this
         page, you can get back to it from{" "}
         <Link href="/find-my-esim" className="font-medium text-brand underline underline-offset-2">
           Find my eSIM

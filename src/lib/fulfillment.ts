@@ -3,7 +3,8 @@ import type Stripe from "stripe";
 import QRCode from "qrcode";
 import { stripe } from "./stripe";
 import { decodeLines } from "./cart-codec";
-import { createOrder, getEsim, getOrder, listEsims, RoamError, type Loose } from "./roam";
+import { orderRefFor } from "./order-ref";
+import { createOrder, getEsim, getOrder, listEsims, RoamError, RoamOrderFailedError, type Loose } from "./roam";
 
 /**
  * Turns a paid Stripe Checkout Session into ROAM eSIMs.
@@ -12,7 +13,8 @@ import { createOrder, getEsim, getOrder, listEsims, RoamError, type Loose } from
  * success page at once:
  *  - the ROAM order uses idempotencyKey "stripe-<session id>", so it is placed once;
  *  - the ROAM order id is stored on the PaymentIntent's metadata;
- *  - a refund after a permanent failure uses a Stripe idempotency key.
+ *  - a refund after a permanent failure uses a Stripe idempotency key, and
+ *    "refunding" is recorded before the refund so no order is placed after it.
  */
 
 export type DeliveredEsim = {
@@ -31,8 +33,23 @@ export type FulfillmentResult =
   | { state: "awaiting_payment" }
   | { state: "processing"; message?: string }
   | { state: "provisioning"; orderId: string }
-  | { state: "delivered"; orderId: string; email?: string | null; esims: DeliveredEsim[] }
-  | { state: "failed"; reason: string; refunded: boolean };
+  | {
+      state: "delivered";
+      /** ROAM's order number (sequential; kept for support). */
+      orderId: string;
+      /** The random order number shown to the customer, e.g. "ATC-K7Q4-9XPM". */
+      orderRef: string;
+      email?: string | null;
+      esims: DeliveredEsim[];
+    }
+  | { state: "failed"; reason: string; refund: RefundState };
+
+/**
+ * What the customer should be told about their money. "pending" and "failed"
+ * come from Stripe's refund object, so a refund that fails after it was
+ * created (an expired card, for example) is not shown as complete.
+ */
+export type RefundState = "succeeded" | "pending" | "failed" | "none";
 
 export async function fulfillCheckoutSession(sessionId: string): Promise<FulfillmentResult> {
   const s = stripe();
@@ -42,15 +59,18 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
   const pi = session.payment_intent as Stripe.PaymentIntent | null;
   if (!pi) return { state: "processing", message: "Payment is still being confirmed." };
 
-  if (pi.metadata.fulfillment === "failed") {
-    return { state: "failed", reason: pi.metadata.fulfillment_reason || "Order could not be issued.", refunded: true };
+  // A refund was started (or finished) earlier: never place an order now, and
+  // finish the refund if a previous attempt stopped half way.
+  if (pi.metadata.fulfillment === "failed" || pi.metadata.fulfillment === "refunding") {
+    const reason = pi.metadata.fulfillment_reason || "We couldn't issue your eSIM.";
+    return { state: "failed", reason, refund: await refundCustomer(s, pi, reason) };
   }
 
   let orderId = pi.metadata.roam_order_id;
   if (!orderId) {
     const lines = decodeLines(session.metadata?.lines);
     if (lines.length === 0) {
-      return { state: "failed", reason: "Order details are missing from the payment.", refunded: false };
+      return { state: "failed", reason: "Order details are missing from the payment.", refund: "none" };
     }
     try {
       const res = await createOrder(
@@ -60,38 +80,83 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
       const created = extractOrderId(res);
       if (!created) throw new RoamError("Order created but no order id was returned", 502, undefined, res);
       orderId = created;
-      await s.paymentIntents.update(pi.id, { metadata: { roam_order_id: created } });
+      await s.paymentIntents.update(pi.id, { metadata: { roam_order_id: created, order_ref: orderRefFor(session.id) } });
     } catch (err) {
       if (err instanceof RoamError && !err.transient) {
         // Permanent failure (insufficient balance, price changed, product gone): refund the customer.
-        await s.refunds.create({ payment_intent: pi.id, reason: "requested_by_customer" }, { idempotencyKey: `refund-${pi.id}` });
         const reason = friendlyReason(err);
-        await s.paymentIntents.update(pi.id, {
-          metadata: { fulfillment: "failed", fulfillment_reason: reason, roam_error: `${err.status} ${err.code ?? ""} ${err.message}`.slice(0, 500) },
-        });
-        console.error("[fulfillment] permanent ROAM failure, refunded", session.id, err.status, err.code, err.message);
-        return { state: "failed", reason, refunded: true };
+        console.error("[fulfillment] permanent ROAM failure, refunding", session.id, err.status, err.code, err.message);
+        const refund = await startRefund(s, pi, reason, `${err.status} ${err.code ?? ""} ${err.message}`);
+        return { state: "failed", reason, refund };
       }
       console.error("[fulfillment] transient failure, will retry", session.id, err);
       throw err;
     }
   }
 
-  const esims = await esimsForOrder(orderId);
+  let esims: DeliveredEsim[];
+  try {
+    esims = await esimsForOrder(orderId);
+  } catch (err) {
+    if (err instanceof RoamOrderFailedError) {
+      // ROAM accepted the order but it then failed without issuing eSIMs.
+      const reason = "We couldn't issue your eSIM.";
+      console.error("[fulfillment] ROAM order failed after creation, refunding", session.id, orderId, err.status);
+      const refund = await startRefund(s, pi, reason, `order ${orderId} status ${err.status}`);
+      return { state: "failed", reason, refund };
+    }
+    throw err;
+  }
   if (esims.length === 0 || esims.every((e) => !e.activationCode)) return { state: "provisioning", orderId };
-  return { state: "delivered", orderId, email: session.customer_details?.email, esims };
+  // Orders placed before random references existed get one now, so Find my eSIM works with it.
+  const orderRef = orderRefFor(session.id);
+  if (pi.metadata.order_ref !== orderRef) {
+    await s.paymentIntents.update(pi.id, { metadata: { order_ref: orderRef } }).catch(() => {});
+  }
+  return { state: "delivered", orderId, orderRef, email: session.customer_details?.email, esims };
 }
 
+/**
+ * Records that a refund is under way, then refunds. If anything fails part
+ * way, the next call sees "refunding" and finishes the job instead of placing
+ * an order for a payment that may already be refunded.
+ */
+async function startRefund(s: Stripe, pi: Stripe.PaymentIntent, reason: string, detail: string): Promise<RefundState> {
+  await s.paymentIntents.update(pi.id, {
+    metadata: { fulfillment: "refunding", fulfillment_reason: reason, roam_error: detail.slice(0, 500) },
+  });
+  const refund = await refundCustomer(s, pi, reason);
+  await s.paymentIntents.update(pi.id, { metadata: { fulfillment: "failed" } });
+  return refund;
+}
+
+/** Makes sure the payment is refunded once, and reports the refund's real status. */
+async function refundCustomer(s: Stripe, pi: Stripe.PaymentIntent, reason: string): Promise<RefundState> {
+  const existing = await s.refunds.list({ payment_intent: pi.id, limit: 10 });
+  let refunds = existing.data;
+  if (refunds.length === 0) {
+    const created = await s.refunds.create(
+      { payment_intent: pi.id, reason: "requested_by_customer", metadata: { fulfillment_reason: reason.slice(0, 500) } },
+      { idempotencyKey: `refund-${pi.id}` },
+    );
+    refunds = [created];
+  }
+  if (refunds.some((r) => r.status === "succeeded")) return "succeeded";
+  if (refunds.some((r) => r.status === "pending" || r.status === "requires_action")) return "pending";
+  console.error("[fulfillment] refund not completed", pi.id, refunds.map((r) => `${r.id}:${r.status}`).join(","));
+  return "failed";
+}
+
+/** Why the order failed, in the customer's words. What happened to their money is added by the page. */
 function friendlyReason(err: RoamError): string {
   const m = err.message.toLowerCase();
-  if (m.includes("balance") || m.includes("insufficient") || m.includes("fund")) {
-    return "We couldn't issue your eSIM right now. Your payment has been refunded in full.";
-  }
-  if (m.includes("price")) {
-    return "The price of this plan changed while you were checking out. Your payment has been refunded in full.";
-  }
-  return "We couldn't issue your eSIM. Your payment has been refunded in full.";
+  if (m.includes("price")) return "The price of this plan changed while you were checking out.";
+  if (m.includes("balance") || m.includes("insufficient") || m.includes("fund")) return "We couldn't issue your eSIM right now.";
+  return "We couldn't issue your eSIM.";
 }
+
+/** ROAM order statuses that mean no (more) eSIMs will be issued. */
+const FAILED_ORDER_STATUSES = new Set(["failed", "partial_failed", "fully_refunded", "refunded", "cancelled", "canceled"]);
 
 /** The order-create response shape is not documented, so look in the likely places. */
 function extractOrderId(res: Loose): string | undefined {
@@ -108,6 +173,7 @@ function extractOrderId(res: Loose): string | undefined {
 async function esimsForOrder(orderId: string): Promise<DeliveredEsim[]> {
   const res = await getOrder(orderId);
   const order = res?.data?.order ?? res?.data ?? res;
+  const status = typeof order?.status === "string" ? order.status.toLowerCase() : "";
   let raw: Loose[] = order?.esims ?? order?.esimProfiles ?? order?.items?.flatMap((i: Loose) => i?.esims ?? []) ?? [];
 
   if (raw.length === 0) {
@@ -133,6 +199,13 @@ async function esimsForOrder(orderId: string): Promise<DeliveredEsim[]> {
       }
     }),
   );
+
+  // A failed order with nothing to install will never finish: say so, so the
+  // customer is refunded instead of waiting forever. If some eSIMs were issued
+  // (partial_failed), deliver those.
+  if (FAILED_ORDER_STATUSES.has(status) && !raw.some((e) => e.activationCode || e.qrCodeData)) {
+    throw new RoamOrderFailedError(status);
+  }
 
   return Promise.all(raw.map(toDelivered));
 }

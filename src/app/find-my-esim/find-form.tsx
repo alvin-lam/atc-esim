@@ -42,7 +42,7 @@ export function FindEsimForm() {
           id={`${id}-order`}
           name="orderNumber"
           required
-          placeholder="ALL-ORD000123"
+          placeholder="ATC-K7Q4-9XPM"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}

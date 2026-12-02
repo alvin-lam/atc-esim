@@ -20,9 +20,41 @@ export class RoamError extends Error {
     this.name = "RoamError";
   }
 
-  /** True when retrying the same request later could succeed. */
+  /**
+   * True when retrying the same request later could succeed. When in doubt this
+   * says "transient": a stuck order can be retried or refunded by hand, but an
+   * automatic refund for a problem on our side (or ROAM's) cannot be undone.
+   */
   get transient(): boolean {
-    return this.status === 0 || this.status === 408 || this.status === 409 || this.status === 429 || this.status >= 500;
+    const s = this.status;
+    // ROAM 409: "idempotency key conflict" (2102) and "order exists but can't be
+    // replayed" (2103) will never succeed on retry. Other 409s may.
+    if (s === 409) return !(this.code && PERMANENT_CONFLICT_CODES.has(this.code));
+    // 401/403 mean our API key is wrong or was rotated: fix the key, then retry.
+    // The customer did nothing wrong, so this must not trigger a refund.
+    if (s === 401 || s === 403) return true;
+    // A failure reported inside a 200 response is permanent only for known
+    // business errors; anything else (e.g. "temporary upstream issue") is retried.
+    if (this.inBody) return !(this.code && PERMANENT_BODY_CODES.has(this.code));
+    return s === 0 || s === 408 || s === 429 || s >= 500;
+  }
+
+  /** Set when ROAM answered HTTP 200 with `success: false`. */
+  inBody = false;
+}
+
+/** ROAM 409 codes that will never succeed on retry. */
+const PERMANENT_CONFLICT_CODES = new Set(["2102", "2103"]);
+/**
+ * ROAM business errors (insufficient balance, price changed, product not
+ * found or unavailable, invalid request) that retrying cannot fix.
+ */
+const PERMANENT_BODY_CODES = new Set(["3001", "4000", "4001", "4100"]);
+
+export class RoamOrderFailedError extends Error {
+  constructor(readonly status: string) {
+    super(`ROAM order ended with status "${status}"`);
+    this.name = "RoamOrderFailedError";
   }
 }
 
@@ -63,8 +95,9 @@ export async function roamFetch<T>(path: string, { method = "GET", body, timeout
   if (failed) {
     const message = j?.error?.message || j?.detail || j?.title || `HTTP ${res.status}`;
     const code = j?.error?.code ?? j?.type;
-    // A body-level failure on a 200 is treated as a client error.
-    throw new RoamError(message, res.ok ? 400 : res.status, code != null ? String(code) : undefined, json);
+    const err = new RoamError(message, res.ok ? 400 : res.status, code != null ? String(code) : undefined, json);
+    err.inBody = res.ok;
+    throw err;
   }
   return json as T;
 }
