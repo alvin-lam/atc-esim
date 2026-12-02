@@ -137,7 +137,11 @@ export function PlanGrid({
             p.dataMb >= needMb &&
             (ip === "any" || p.ipRoute === ip),
         )
-        .sort((a, b) => a.priceCents - b.priceCents || a.days - b.days);
+        .sort((a, b) =>
+          sort === "price"
+            ? a.priceCents - b.priceCents || a.days - b.days
+            : b.dataMb - a.dataMb || a.priceCents - b.priceCents,
+        );
     }
     return byDuration
       .filter(dataFilter.test)
@@ -147,6 +151,14 @@ export function PlanGrid({
           : b.dataMb - a.dataMb || a.priceCents - b.priceCents,
       );
   }, [helping, tripPlans, tripDays, needMb, ip, byDuration, dataFilter, sort]);
+
+  // The best match is the cheapest plan that fits, whatever the sort order.
+  const bestCode = helping
+    ? shown.reduce<Plan | undefined>(
+        (m, p) => (!m || p.priceCents < m.priceCents ? p : m),
+        undefined,
+      )?.code
+    : undefined;
 
   /** How a plan fits the trip, e.g. "5 spare days · 2 GB extra". */
   const fitNote = (p: Plan) => {
@@ -181,15 +193,16 @@ export function PlanGrid({
 
   return (
     <div>
-      {canHelp && (
-        <div className="mb-4 flex justify-end">
+      {/* A fixed toolbar: "Help me choose" on the left, Sort always on the right. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        {canHelp ? (
           <button
             ref={helpButton}
             type="button"
             onClick={() => setHelping((h) => !h)}
             aria-expanded={helping}
             aria-controls={`${id}-helper`}
-            className={`inline-flex w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-brand px-4 py-2 text-[15px] font-semibold transition sm:w-auto ${
+            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-brand px-4 py-2 text-[15px] font-semibold transition ${
               helping
                 ? "bg-brand text-white hover:bg-brand-hover"
                 : "bg-brand-soft text-brand hover:bg-brand/15"
@@ -209,8 +222,21 @@ export function PlanGrid({
             </svg>
             Help me choose
           </button>
-        </div>
-      )}
+        ) : (
+          <span />
+        )}
+        <label className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted">
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as "price" | "data")}
+            className="rounded-lg border border-line bg-card px-2 py-1.5 text-ink"
+          >
+            <option value="price">Lowest price</option>
+            <option value="data">Most data</option>
+          </select>
+        </label>
+      </div>
 
       {helping && (
         <div
@@ -227,7 +253,7 @@ export function PlanGrid({
           </button>
           <h3 className="pr-10 font-semibold">Tell us about your trip</h3>
           <p className="text-sm text-muted">
-            We&apos;ll show the plans that cover it, cheapest first.
+            We&apos;ll show the plans that cover the whole trip.
           </p>
 
           <div className="grid items-center gap-x-5 gap-y-1 py-3 sm:grid-cols-[150px_1fr]">
@@ -396,19 +422,6 @@ export function PlanGrid({
             </div>
           )}
         </div>
-        {!helping && (
-          <label className="flex items-center gap-2 text-sm text-muted">
-            Sort
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as "price" | "data")}
-              className="rounded-lg border border-line bg-card px-2 py-1.5 text-ink"
-            >
-              <option value="price">Lowest price</option>
-              <option value="data">Most data</option>
-            </select>
-          </label>
-        )}
       </div>
 
       {helping && (
@@ -435,12 +448,12 @@ export function PlanGrid({
         </p>
       ) : (
         <div className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((p, i) => (
+          {visible.map((p) => (
             <PlanCard
               key={p.code}
               plan={p}
               showCoverage={showCoverage}
-              best={helping && i === 0}
+              best={p.code === bestCode}
               note={helping ? fitNote(p) : undefined}
             />
           ))}
