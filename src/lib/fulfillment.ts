@@ -20,6 +20,8 @@ import { createOrder, getEsim, getOrder, listEsims, RoamError, RoamOrderFailedEr
 export type DeliveredEsim = {
   id: string;
   planName: string;
+  /** ROAM product (plan) code, when the eSIM record includes it. */
+  productCode?: string;
   iccid?: string;
   status?: string;
   activationCode?: string;
@@ -41,6 +43,8 @@ export type FulfillmentResult =
       orderRef: string;
       email?: string | null;
       esims: DeliveredEsim[];
+      /** Set when ROAM issued fewer eSIMs than were paid for; the missing ones are refunded. */
+      shortfall?: Shortfall;
     }
   | { state: "failed"; reason: string; refund: RefundState; orderRef: string };
 
@@ -50,6 +54,8 @@ export type FulfillmentResult =
  * created (an expired card, for example) is not shown as complete.
  */
 export type RefundState = "succeeded" | "pending" | "failed" | "none";
+
+export type Shortfall = { ordered: number; issued: number; refundCents: number; currency: string; refund: RefundState };
 
 export async function fulfillCheckoutSession(sessionId: string): Promise<FulfillmentResult> {
   const s = stripe();
@@ -100,8 +106,9 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
   }
 
   let esims: DeliveredEsim[];
+  let orderStatus: string;
   try {
-    esims = await esimsForOrder(orderId);
+    ({ esims, status: orderStatus } = await esimsForOrder(orderId));
   } catch (err) {
     if (err instanceof RoamOrderFailedError) {
       // ROAM accepted the order but it then failed without issuing eSIMs.
@@ -118,7 +125,80 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
   if (pi.metadata.order_ref !== orderRef) {
     await s.paymentIntents.update(pi.id, { metadata: { order_ref: orderRef } }).catch(() => {});
   }
-  return { state: "delivered", orderId, orderRef, email: session.customer_details?.email, esims };
+  // ROAM ended the order (partial_failed) with fewer eSIMs than were paid for:
+  // refund the missing ones and tell the customer.
+  let shortfall: Shortfall | undefined;
+  if (FAILED_ORDER_STATUSES.has(orderStatus)) {
+    shortfall = await refundShortfall(s, session, pi, esims.filter((e) => e.activationCode));
+  }
+  return { state: "delivered", orderId, orderRef, email: session.customer_details?.email, esims, shortfall };
+}
+
+/**
+ * Refunds the eSIMs that were paid for but never issued. Each missing eSIM is
+ * refunded at the price the customer paid for it. When an issued eSIM doesn't
+ * say which plan it is, it counts against the cheapest plan, so the customer
+ * gets back at least what they're owed. Safe to call repeatedly.
+ */
+async function refundShortfall(
+  s: Stripe,
+  session: Stripe.Checkout.Session,
+  pi: Stripe.PaymentIntent,
+  issued: DeliveredEsim[],
+): Promise<Shortfall | undefined> {
+  const items = await s.checkout.sessions.listLineItems(session.id, { limit: 100, expand: ["data.price.product"] });
+  // One entry per paid eSIM, with the price paid (after any discount).
+  const units: { code: string; cents: number }[] = [];
+  for (const item of items.data) {
+    const product = item.price?.product;
+    const code = product && typeof product === "object" && !product.deleted ? product.metadata?.plan_code : undefined;
+    const qty = item.quantity ?? 0;
+    for (let i = 0; i < qty; i++) {
+      units.push({ code: code ?? "", cents: Math.floor(item.amount_total / qty) + (i < item.amount_total % qty ? 1 : 0) });
+    }
+  }
+  if (issued.length >= units.length) return undefined;
+
+  // Match issued eSIMs to paid units: by plan code first, then the cheapest left.
+  const remaining = [...units].sort((a, b) => a.cents - b.cents);
+  const unmatched: DeliveredEsim[] = [];
+  for (const e of issued) {
+    const i = e.productCode ? remaining.findIndex((u) => u.code === e.productCode) : -1;
+    if (i >= 0) remaining.splice(i, 1);
+    else unmatched.push(e);
+  }
+  remaining.splice(0, unmatched.length);
+
+  const owed = remaining.reduce((sum, u) => sum + u.cents, 0);
+  // Never more than was paid. A second refund is prevented by the check for
+  // existing refunds below and by the idempotency key.
+  const refundCents = Math.min(owed, pi.amount_received ?? 0);
+  const base = { ordered: units.length, issued: issued.length, refundCents: owed, currency: session.currency ?? "usd" };
+  if (owed <= 0) return { ...base, refund: "none" };
+
+  const existing = await s.refunds.list({ payment_intent: pi.id, limit: 10 });
+  let refunds = existing.data;
+  if (refunds.length === 0 && refundCents > 0) {
+    console.error("[fulfillment] partial order, refunding missing eSIMs", session.id, `${issued.length}/${units.length}`, owed);
+    await s.paymentIntents.update(pi.id, {
+      metadata: { fulfillment: "partial", missing_esims: String(units.length - issued.length), partial_refund_cents: String(owed) },
+    });
+    refunds = [
+      await s.refunds.create(
+        { payment_intent: pi.id, amount: refundCents, reason: "requested_by_customer", metadata: { missing_esims: String(units.length - issued.length) } },
+        { idempotencyKey: `partial-refund-${pi.id}` },
+      ),
+    ];
+  }
+  const refund: RefundState = refunds.some((r) => r.status === "succeeded")
+    ? "succeeded"
+    : refunds.some((r) => r.status === "pending" || r.status === "requires_action")
+      ? "pending"
+      : refunds.length
+        ? "failed"
+        : "none";
+  if (refund === "failed") console.error("[fulfillment] partial refund not completed", pi.id, refunds.map((r) => `${r.id}:${r.status}`).join(","));
+  return { ...base, refund };
 }
 
 /**
@@ -175,7 +255,7 @@ function extractOrderId(res: Loose): string | undefined {
   return undefined;
 }
 
-async function esimsForOrder(orderId: string): Promise<DeliveredEsim[]> {
+async function esimsForOrder(orderId: string): Promise<{ esims: DeliveredEsim[]; status: string }> {
   const res = await getOrder(orderId);
   const order = res?.data?.order ?? res?.data ?? res;
   const status = typeof order?.status === "string" ? order.status.toLowerCase() : "";
@@ -212,7 +292,7 @@ async function esimsForOrder(orderId: string): Promise<DeliveredEsim[]> {
     throw new RoamOrderFailedError(status);
   }
 
-  return Promise.all(raw.map(toDelivered));
+  return { esims: await Promise.all(raw.map(toDelivered)), status };
 }
 
 async function toDelivered(e: Loose): Promise<DeliveredEsim> {
@@ -221,6 +301,7 @@ async function toDelivered(e: Loose): Promise<DeliveredEsim> {
   return {
     id: e.displayId ?? e.iccid ?? "",
     planName: e.planName ?? e.productCode ?? "eSIM",
+    productCode: e.productCode ?? e.planCode ?? undefined,
     iccid: e.iccid,
     status: e.status,
     activationCode: lpa,

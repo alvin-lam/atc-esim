@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart";
-import type { DeliveredEsim, FulfillmentResult } from "@/lib/fulfillment";
+import type { DeliveredEsim, FulfillmentResult, Shortfall } from "@/lib/fulfillment";
 import { SUPPORT_EMAIL } from "@/lib/config";
+import { formatPrice } from "@/lib/format";
 
 type Status = FulfillmentResult | { state: "not_found" } | { state: "loading" } | { state: "timeout"; paid: boolean };
 
@@ -152,6 +153,7 @@ export function OrderStatus() {
         </Link>{" "}
         with this number and the email you paid with.
       </p>
+      {status.shortfall && <ShortfallNotice shortfall={status.shortfall} contact={contact} />}
       <div className="mt-8 space-y-6">
         {status.esims.map((e, i) => (
           <EsimCard key={e.id || i} esim={e} index={i} total={status.esims.length} />
@@ -238,6 +240,27 @@ function Message({ title, body, tone }: { title: string; body: React.ReactNode; 
       <Link href="/" className="mt-6 inline-block text-sm font-medium text-brand hover:underline">
         ← Back to the store
       </Link>
+    </div>
+  );
+}
+
+/** Shown when ROAM issued only some of the eSIMs paid for. */
+function ShortfallNotice({ shortfall, contact }: { shortfall: Shortfall; contact: React.ReactNode }) {
+  const missing = shortfall.ordered - shortfall.issued;
+  const amount = formatPrice(shortfall.refundCents, shortfall.currency.toUpperCase());
+  const money = {
+    succeeded: `We've refunded ${amount} for the missing ${missing === 1 ? "eSIM" : "eSIMs"}. It can take 5 to 10 business days to appear on your statement.`,
+    pending: `A refund of ${amount} for the missing ${missing === 1 ? "eSIM" : "eSIMs"} is being processed. It can take 5 to 10 business days to appear on your statement.`,
+    failed: `We couldn't refund ${amount} for the missing ${missing === 1 ? "eSIM" : "eSIMs"} automatically, but we will make sure you get it back.`,
+    none: "",
+  }[shortfall.refund];
+  return (
+    <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <strong className="font-semibold">
+        We could issue {shortfall.issued} of the {shortfall.ordered} eSIMs you ordered.
+      </strong>{" "}
+      {money}
+      {shortfall.refund !== "succeeded" && contact}
     </div>
   );
 }
