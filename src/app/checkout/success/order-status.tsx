@@ -31,6 +31,7 @@ export function OrderStatus() {
       polls++;
       try {
         const res = await fetch(`/api/orders/${encodeURIComponent(sessionId!)}`, { cache: "no-store" });
+        if (!res.ok && res.status !== 404) throw new Error(`status ${res.status}`);
         const data = (await res.json()) as Status;
         if (cancelled) return;
         setStatus(data);
@@ -61,7 +62,8 @@ export function OrderStatus() {
   const contact = SUPPORT_EMAIL ? (
     <>
       {" "}
-      Contact <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and quote your payment reference.
+      Contact <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and quote your order number or the
+      payment reference on your receipt.
     </>
   ) : null;
 
@@ -84,7 +86,12 @@ export function OrderStatus() {
           <>
             {status.reason}
             {money}
-            {status.refund !== "succeeded" && contact}
+            {status.refund !== "succeeded" && (
+              <>
+                {" "}
+                Your order number is <strong className="font-semibold text-ink">{status.orderRef}</strong>.{contact}
+              </>
+            )}
           </>
         }
       />

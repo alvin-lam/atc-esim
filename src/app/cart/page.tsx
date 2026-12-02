@@ -7,7 +7,7 @@ import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "
 import { MAX_QTY_PER_LINE } from "@/lib/config";
 
 export default function CartPage() {
-  const { lines, ready, subtotalCents, setQuantity, remove, refresh } = useCart();
+  const { lines, ready, setQuantity, remove, refresh } = useCart();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Plans in the cart that are no longer sold. */
@@ -35,6 +35,10 @@ export default function CartPage() {
   }, [ready, lines, refresh]);
 
   const blocked = lines.some((l) => unavailable.includes(l.plan.code));
+  // Plans no longer sold can't be bought, so they don't count towards the total.
+  const subtotalCents = lines
+    .filter((l) => !unavailable.includes(l.plan.code))
+    .reduce((n, l) => n + l.quantity * l.plan.priceCents, 0);
 
   async function checkout() {
     setBusy(true);

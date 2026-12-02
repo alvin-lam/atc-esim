@@ -9,7 +9,13 @@ import "server-only";
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export function rateLimited(req: Request, name: string, limit: number, windowMs: number): boolean {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  // Vercel sets x-real-ip and x-vercel-forwarded-for itself, so visitors can't fake them.
+  const h = req.headers;
+  const ip =
+    h.get("x-real-ip") ||
+    h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    h.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+    "unknown";
   const key = `${name}:${ip}`;
   const now = Date.now();
   const b = buckets.get(key);

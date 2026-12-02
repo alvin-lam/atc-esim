@@ -42,7 +42,7 @@ export type FulfillmentResult =
       email?: string | null;
       esims: DeliveredEsim[];
     }
-  | { state: "failed"; reason: string; refund: RefundState };
+  | { state: "failed"; reason: string; refund: RefundState; orderRef: string };
 
 /**
  * What the customer should be told about their money. "pending" and "failed"
@@ -63,14 +63,19 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
   // finish the refund if a previous attempt stopped half way.
   if (pi.metadata.fulfillment === "failed" || pi.metadata.fulfillment === "refunding") {
     const reason = pi.metadata.fulfillment_reason || "We couldn't issue your eSIM.";
-    return { state: "failed", reason, refund: await refundCustomer(s, pi, reason) };
+    const refund = await refundCustomer(s, pi, reason);
+    // A refund started on an earlier attempt has now been made: record that.
+    if (pi.metadata.fulfillment === "refunding") {
+      await s.paymentIntents.update(pi.id, { metadata: { fulfillment: "failed" } });
+    }
+    return { state: "failed", reason, refund, orderRef: orderRefFor(session.id) };
   }
 
   let orderId = pi.metadata.roam_order_id;
   if (!orderId) {
     const lines = decodeLines(session.metadata?.lines);
     if (lines.length === 0) {
-      return { state: "failed", reason: "Order details are missing from the payment.", refund: "none" };
+      return { state: "failed", reason: "Order details are missing from the payment.", refund: "none", orderRef: orderRefFor(session.id) };
     }
     try {
       const res = await createOrder(
@@ -87,7 +92,7 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
         const reason = friendlyReason(err);
         console.error("[fulfillment] permanent ROAM failure, refunding", session.id, err.status, err.code, err.message);
         const refund = await startRefund(s, pi, reason, `${err.status} ${err.code ?? ""} ${err.message}`);
-        return { state: "failed", reason, refund };
+        return { state: "failed", reason, refund, orderRef: orderRefFor(session.id) };
       }
       console.error("[fulfillment] transient failure, will retry", session.id, err);
       throw err;
@@ -103,7 +108,7 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
       const reason = "We couldn't issue your eSIM.";
       console.error("[fulfillment] ROAM order failed after creation, refunding", session.id, orderId, err.status);
       const refund = await startRefund(s, pi, reason, `order ${orderId} status ${err.status}`);
-      return { state: "failed", reason, refund };
+      return { state: "failed", reason, refund, orderRef: orderRefFor(session.id) };
     }
     throw err;
   }

@@ -23,6 +23,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/orders/[session
   } catch (err) {
     if ((err as { type?: string })?.type === "StripeInvalidRequestError") return NextResponse.json({ state: "not_found" }, { status: 404 });
     console.error("[orders] status error", sessionId, err);
-    return NextResponse.json({ state: "processing", message: "Still working on it…" }, { headers: { "Cache-Control": "no-store" } });
+    // Not "processing": that would tell an unpaid visitor their payment went through.
+    // The page treats an error answer like a network blip and asks again.
+    return NextResponse.json({ error: "Still working on it…" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

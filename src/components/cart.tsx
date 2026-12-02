@@ -66,11 +66,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(KEY) || "[]");
-      // Keep only entries in the current shape. A damaged or old-format cart
-      // must never break the site; bad entries are simply dropped.
-      const valid = Array.isArray(saved) ? saved.filter(isCartLine).slice(0, MAX_LINES) : [];
+      // Keep only entries in the current shape, merging repeats of a plan. A
+      // damaged or old-format cart must never break the site; bad entries are dropped.
+      const merged = new Map<string, CartLine>();
+      for (const l of Array.isArray(saved) ? saved.filter(isCartLine) : []) {
+        const prev = merged.get(l.plan.code);
+        merged.set(l.plan.code, { plan: l.plan, quantity: Math.min(MAX_QTY_PER_LINE, (prev?.quantity ?? 0) + l.quantity) });
+      }
       // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from storage once on mount
-      setLines(valid.map((l) => ({ ...l, quantity: Math.min(MAX_QTY_PER_LINE, l.quantity) })));
+      setLines([...merged.values()].slice(0, MAX_LINES));
     } catch {
       /* storage unavailable */
     }
