@@ -58,7 +58,16 @@ export default async function Home() {
           network.
         </p>
         <div className="mt-8">
-          <DestinationSearch entries={entries} />
+          <DestinationSearch
+            entries={entries}
+            popular={popular.slice(0, 6).map((d) => ({
+              href: `/country/${d.code.toLowerCase()}`,
+              label: d.name,
+              code: d.code,
+              fromCents: d.fromCents,
+            }))}
+            totalCount={destinations.length}
+          />
         </div>
       </section>
 
