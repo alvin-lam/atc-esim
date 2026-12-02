@@ -172,11 +172,6 @@ export default function TermsPage() {
           ),
         },
         {
-          id: "law",
-          heading: "Governing law",
-          body: <p>These terms are governed by the laws of {LEGAL.governingLaw}.</p>,
-        },
-        {
           id: "contact",
           heading: "Contact us",
           body: (

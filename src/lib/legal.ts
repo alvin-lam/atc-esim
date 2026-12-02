@@ -6,6 +6,4 @@ export const LEGAL = {
   business: "All Trips Considered",
   site: "esim.alltripsconsidered.com",
   contactEmail: SUPPORT_EMAIL,
-  /** The law that governs the terms. Confirm with a lawyer. */
-  governingLaw: "the Commonwealth of Pennsylvania, United States",
 };
