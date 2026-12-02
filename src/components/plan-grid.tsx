@@ -2,7 +2,12 @@
 
 import { useId, useMemo, useState } from "react";
 import type { Plan } from "@/lib/catalog";
-import { formatData, formatDays } from "@/lib/format";
+import {
+  formatData,
+  formatDays,
+  IP_ROUTE_LABEL,
+  type IpRoute,
+} from "@/lib/format";
 import { PlanCard } from "./plan-card";
 
 type Filter = { key: string; label: string; test: (p: Plan) => boolean };
@@ -40,12 +45,21 @@ export function PlanGrid({
 
   const [active, setActive] = useState("all");
   const [dataKey, setDataKey] = useState("any");
+  const [ip, setIp] = useState<IpRoute | "any">("any");
+  // Only countries sold in both versions have Hong Kong IP and Local IP plans.
+  const ipChoices = useMemo(
+    () =>
+      (["hk", "local"] as IpRoute[]).filter((r) =>
+        plans.some((p) => p.ipRoute === r),
+      ),
+    [plans],
+  );
   const [sort, setSort] = useState<"price" | "data">("price");
 
   const byDuration = useMemo(() => {
     const f = filters.find((x) => x.key === active) ?? filters[0];
-    return plans.filter(f.test);
-  }, [plans, filters, active]);
+    return plans.filter((p) => f.test(p) && (ip === "any" || p.ipRoute === ip));
+  }, [plans, filters, active, ip]);
 
   // Data amounts offered by the plans of the chosen duration. A daily plan's
   // amount is per day ("1 GB/day"), so it is a separate choice from "1 GB".
@@ -118,6 +132,33 @@ export function PlanGrid({
               ))}
             </div>
           </div>
+          {ipChoices.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="w-14 shrink-0 text-sm text-muted"
+                id={`${id}-ip`}
+              >
+                IP
+              </span>
+              <div
+                role="group"
+                aria-labelledby={`${id}-ip`}
+                className="flex flex-wrap gap-1.5"
+              >
+                {(["any", ...ipChoices] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setIp(r)}
+                    aria-pressed={ip === r}
+                    className={chip(ip === r)}
+                  >
+                    {r === "any" ? "Any" : IP_ROUTE_LABEL[r]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {dataFilters.length > 2 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span

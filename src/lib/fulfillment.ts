@@ -292,12 +292,17 @@ async function esimsForOrder(orderId: string): Promise<{ esims: DeliveredEsim[];
   return { esims: await Promise.all(raw.map(toDelivered)), status };
 }
 
+/** ROAM's plan names, with the same place names the store uses (see REGION_NAMES in catalog.ts). */
+function displayPlanName(name: string): string {
+  return name.replace(/China \(mainland HK Macao\)/i, "China (Mainland, HK & Macao)").replace(/China mainland/i, "China");
+}
+
 async function toDelivered(e: Loose): Promise<DeliveredEsim> {
   const lpa: string | undefined = e.qrCodeData || e.activationCode;
   const parts = lpa?.startsWith("LPA:") ? lpa.split("$") : [];
   return {
     id: e.displayId ?? e.iccid ?? "",
-    planName: e.planName ?? e.productCode ?? "eSIM",
+    planName: displayPlanName(e.planName ?? e.productCode ?? "eSIM"),
     productCode: e.productCode ?? e.planCode ?? undefined,
     iccid: e.iccid,
     status: e.status,

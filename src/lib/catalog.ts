@@ -62,16 +62,33 @@ export function regionNameFromProduct(name: string): string {
   return name.replace(SUFFIX, "").replace(/(\S)\(/g, "$1 (").trim() || name;
 }
 
+/** Our own names for places ROAM names differently, by country code. */
+const COUNTRY_NAMES: Record<string, string> = { CN: "China" };
+/** Our own names for ROAM regions, by ROAM's name. */
+const REGION_NAMES: Record<string, string> = {
+  "China (mainland HK Macao)": "China (Mainland, HK & Macao)",
+  "China mainland & Japan & South Korea": "China & Japan & South Korea",
+};
+
+const countryName = (code: string, roamName: string) => COUNTRY_NAMES[code] ?? roamName;
+
 function toPlan(p: RoamProduct): Plan {
   const isRegion = p.locationNetworkList.length > 1;
   const sell = p.promotionalPriceCents ?? p.retailPriceCents;
-  const coverageName = isRegion ? regionNameFromProduct(p.name) : p.locationNetworkList[0]?.locationName ?? p.region;
+  const roamRegionName = regionNameFromProduct(p.name);
+  const first = p.locationNetworkList[0];
+  const coverageName = isRegion
+    ? (REGION_NAMES[roamRegionName] ?? roamRegionName)
+    : first
+      ? countryName(first.locationCode, first.locationName)
+      : p.region;
   return {
     code: p.code,
     name: p.name,
     coverageName,
     kind: isRegion ? "region" : "country",
-    coverageKey: isRegion ? slugify(coverageName) : p.region,
+    // The URL slug comes from ROAM's name, so renaming a region keeps its address.
+    coverageKey: isRegion ? slugify(roamRegionName) : p.region,
     priceCents: sell,
     compareAtCents: p.promotionalPriceCents != null ? p.retailPriceCents : null,
     currency: p.currency,
@@ -82,7 +99,7 @@ function toPlan(p: RoamProduct): Plan {
     countries: p.locationNetworkList
       .map((l) => ({
         code: l.locationCode,
-        name: l.locationName,
+        name: countryName(l.locationCode, l.locationName),
         operators: [...new Set(l.operatorList.map((o) => `${o.operatorName} (${o.networkType})`))],
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
@@ -91,7 +108,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v2"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v3"], { revalidate: 3600, tags: ["catalog"] });
 
 // Catalog loading state shared by everything in this server process. Pages and
 // API routes are bundled separately, so a plain module variable would give each
