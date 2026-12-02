@@ -36,7 +36,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-semibold tracking-tight sm:text-lg"
               >
                 <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10 shrink-0" />
-                <span className="min-w-0">{STORE_NAME}</span>
+                {/* Two lines: the business name, then "eSIM". */}
+                <span className="min-w-0">
+                  <span className="block">{STORE_NAME.replace(/\s*eSIM$/i, "")}</span>
+                  {/eSIM$/i.test(STORE_NAME) && <span className="block">eSIM</span>}
+                </span>
               </Link>
               <nav className="flex items-center gap-1 sm:gap-4">
                 <Link href="/destinations" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">

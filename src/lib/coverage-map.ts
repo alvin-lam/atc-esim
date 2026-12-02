@@ -22,9 +22,7 @@ import world50 from "world-atlas/countries-50m.json";
  * - "world": the whole world (Equal Earth), for global plans. Natural Earth
  *   1:110m outlines; small countries are shown as dots.
  * - "zoom": fitted to the covered countries (Mercator), for regional plans.
- *   Detailed 1:50m outlines clipped to the frame. Country labels are returned
- *   separately (coverageLabels) and shown as page text over the image, so they
- *   stay readable at any size.
+ *   Detailed 1:50m outlines clipped to the frame.
  */
 
 export type Covered = { code: string; name: string };
@@ -164,49 +162,8 @@ const round = (v: number) => Math.round(v * 10) / 10;
 
 /** A covered area this small (in square pixels) also gets a dot so it can be seen. */
 const TINY_AREA = 40;
-/** A covered area this large (square pixels at full size) can hold a label. */
-const LABEL_AREA = 2200;
-/**
- * Label font size used for overlap checks, in map units. Labels are shown as
- * page text at a fixed size, so this allows for the map being shown smaller
- * than full size (down to about 75%).
- */
-const LABEL_SIZE = 15;
-
-export type MapLabel = { name: string; x: number; y: number };
-
 function dot(x: number, y: number, r: number, name: string) {
   return `<circle cx="${round(x)}" cy="${round(y)}" r="${r}"><title>${esc(name)}</title></circle>`;
-}
-
-/**
- * Where to label covered countries on a regional map, as percentages of the
- * map's width and height. Largest countries first; labels that would overlap
- * an earlier one, or run off the map, are skipped.
- */
-export function coverageLabels(covered: Covered[]): MapLabel[] {
-  const { width, height } = MAP_SIZE.zoom;
-  const names = new Map(covered.map((c) => [c.code, c.name]));
-  const path = geoPath(zoomProjection(covered));
-  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const out: MapLabel[] = [];
-  const candidates = SHAPES_50.filter((s) => s.code && names.has(s.code))
-    .map((s) => ({ s, main: mainland(s.feature) }))
-    .map((c) => ({ ...c, area: path.area(c.main) }))
-    .filter((c) => c.area >= LABEL_AREA)
-    .sort((a, b) => b.area - a.area);
-  for (const { s, main } of candidates) {
-    const name = names.get(s.code!)!;
-    const [x, y] = path.centroid(main);
-    if (!Number.isFinite(x)) continue;
-    const w = name.length * LABEL_SIZE * 0.58;
-    const box = { x0: x - w / 2 - 4, y0: y - LABEL_SIZE * 0.7, x1: x + w / 2 + 4, y1: y + LABEL_SIZE * 0.7 };
-    if (box.x0 < 0 || box.x1 > width || box.y0 < 0 || box.y1 > height) continue;
-    if (placed.some((p) => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0)) continue;
-    placed.push(box);
-    out.push({ name, x: round((x / width) * 100), y: round((y / height) * 100) });
-  }
-  return out;
 }
 
 export function coverageSvg(covered: Covered[], mode: MapMode): string {
