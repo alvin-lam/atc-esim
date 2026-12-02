@@ -74,3 +74,13 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 - The ROAM API allows 8 requests per second. Catalog pages are fetched one at a time with retry on HTTP 429.
 - Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set). Wholesale prices never reach the browser.
 - This project uses Next.js 16. See `AGENTS.md`.
+
+## Claude Code agents
+
+Three on-demand agents live in `.claude/agents/`. They report and recommend; they never change code or place orders.
+
+- `qc.md`, **QC**: checks display, behavior, out-of-date data, accessibility, SEO basics, and whether this README matches the site.
+- `bug-hunter.md`, **Bug Hunter**: payment and fulfillment safety, security and privacy, edge cases, and code review.
+- `ux-researcher.md`, **UI/UX Researcher**: researches current design practice for travel eSIM stores and returns a ranked design brief.
+
+Ask for one by name, for example "run QC on the region pages" or "run the bug hunter on checkout".
