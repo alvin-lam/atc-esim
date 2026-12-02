@@ -43,7 +43,7 @@ export default function ContactPage() {
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m3 7 9 6 9-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              {SUPPORT_EMAIL}
+              Send us an email
             </a>
             <p className="mt-3 text-sm text-muted">{REPLY_TIME}</p>
           </>
