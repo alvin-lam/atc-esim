@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
+import { BackToTop } from "@/components/back-to-top";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -97,6 +98,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
           </footer>
+          <BackToTop />
         </CartProvider>
       </body>
     </html>

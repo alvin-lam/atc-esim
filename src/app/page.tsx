@@ -1,4 +1,5 @@
 import Link from "next/link";
+import countries from "i18n-iso-countries";
 import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
@@ -40,7 +41,13 @@ export default async function Home() {
   const regionalOnly = regions.filter((r) => !isGlobalRegion(r));
 
   const entries: SearchEntry[] = [
-    ...destinations.map((d) => ({ href: `/country/${d.code.toLowerCase()}`, label: d.name, code: d.code, fromCents: d.fromCents })),
+    ...destinations.map((d) => ({
+      href: `/country/${d.code.toLowerCase()}`,
+      label: d.name,
+      code: d.code,
+      code3: countries.alpha2ToAlpha3(d.code),
+      fromCents: d.fromCents,
+    })),
     ...regions.map((r) => ({ href: `/region/${r.slug}`, label: r.name, fromCents: r.fromCents, hint: `${r.countryCount} countries` })),
   ];
   const popular = POPULAR.map((c) => destinations.find((d) => d.code === c)).filter((d) => d !== undefined);

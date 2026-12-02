@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
 import { flagEmoji, formatPrice } from "@/lib/format";
 
-export type SearchEntry = { href: string; label: string; code?: string; fromCents: number; hint?: string };
+export type SearchEntry = {
+  href: string;
+  label: string;
+  /** ISO 3166-1 alpha-2 country code, e.g. "JP". */
+  code?: string;
+  /** ISO 3166-1 alpha-3 country code, e.g. "JPN". */
+  code3?: string;
+  fromCents: number;
+  hint?: string;
+};
 
 /** Other names people search for, keyed by country code. */
 const ALIASES: Record<string, string[]> = {
@@ -54,7 +63,8 @@ function search(entries: SearchEntry[], term: string): Match[] {
     const aliases = entry.code ? (ALIASES[entry.code] ?? []) : [];
     let m: Match | null = null;
     if (label.startsWith(t)) m = { entry, score: 0 };
-    else if (entry.code && norm(entry.code) === t) m = { entry, score: 1 };
+    else if ((entry.code && norm(entry.code) === t) || (entry.code3 && norm(entry.code3) === t))
+      m = { entry, score: 1, via: `Country code ${term.trim().toUpperCase()}` };
     else {
       const alias = aliases.find((a) => norm(a).startsWith(t));
       if (alias) m = { entry, score: 1, via: alias };
@@ -234,7 +244,7 @@ export function DestinationSearch({
                   </span>
                   {(via || entry.hint) && (
                     <span className="block truncate text-xs text-muted">
-                      {via ? `Matches "${via}"` : entry.hint}
+                      {via ? (via.startsWith("Country code") ? via : `Matches "${via}"`) : entry.hint}
                     </span>
                   )}
                 </span>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCatalog, getRegionPlans } from "@/lib/catalog";
+import { getCatalog, getRegionPlans, isGlobalRegion } from "@/lib/catalog";
+import { CoverageMap } from "@/components/coverage-map";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
 import { JsonLd } from "@/components/json-ld";
@@ -49,6 +50,11 @@ export default async function RegionPage({ params }: PageProps<"/region/[slug]">
 
       <section className="mt-14">
         <h2 className="mb-4 text-xl font-semibold tracking-tight">Countries covered</h2>
+        {isGlobalRegion(region) && (
+          <div className="mb-6">
+            <CoverageMap slug={slug} covered={countries.map((c) => ({ code: c.code, name: c.name }))} />
+          </div>
+        )}
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {countries.map((c) => (
             <li key={c.code} className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">
