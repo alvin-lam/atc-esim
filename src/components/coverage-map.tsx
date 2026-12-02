@@ -8,6 +8,7 @@ export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Co
     <figure className="rounded-2xl border border-line bg-card p-4 sm:p-6">
       <ZoomableImage
         src={`/region/${slug}/coverage.svg`}
+        detailedSrc={`/region/${slug}/coverage.svg?detail=high`}
         width={MAP_SIZE[mode].width}
         height={MAP_SIZE[mode].height}
         alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}

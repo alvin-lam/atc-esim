@@ -94,6 +94,10 @@ const WORLD_PROJECTION = geoEqualEarth().fitExtent(
 const WORLD_PATH = geoPath(WORLD_PROJECTION).digits(1);
 const WORLD_SPHERE = WORLD_PATH({ type: "Sphere" }) ?? "";
 const WORLD_PATHS = SHAPES_110.map((s) => WORLD_PATH(s.feature) ?? "");
+// Detailed world outlines, only drawn for the zoomed-in version, so built on first use.
+let worldPaths50: string[] | undefined;
+const worldPathsDetailed = () =>
+  (worldPaths50 ??= SHAPES_50.map((s) => geoPath(WORLD_PROJECTION).digits(1)(s.feature) ?? ""));
 
 /** How many covered places appear on the map (as a shape or a dot). */
 export function mappedCount(covered: Covered[]): number {
@@ -166,7 +170,15 @@ function dot(x: number, y: number, r: number, name: string) {
   return `<circle cx="${round(x)}" cy="${round(y)}" r="${r}"><title>${esc(name)}</title></circle>`;
 }
 
-export function coverageSvg(covered: Covered[], mode: MapMode): string {
+/**
+ * "standard" is the light map shown on the page. "high" is loaded only when a
+ * visitor zooms in: detailed outlines, finer coordinates, and borders that stay
+ * one pixel wide however far it is enlarged.
+ */
+export type MapDetail = "standard" | "high";
+
+export function coverageSvg(covered: Covered[], mode: MapMode, detail: MapDetail = "standard"): string {
+  const high = detail === "high";
   const { width, height } = MAP_SIZE[mode];
   const names = new Map(covered.map((c) => [c.code, c.name]));
   const isCovered = (s: Shape) => !!s.code && names.has(s.code);
@@ -177,18 +189,22 @@ export function coverageSvg(covered: Covered[], mode: MapMode): string {
 
   if (mode === "world") {
     background = `<path d="${WORLD_SPHERE}" fill="${COLORS.sea}"/>`;
-    land = SHAPES_110.map((s, i) => shapePath(WORLD_PATHS[i], isCovered(s) ? names.get(s.code!) : undefined)).join("");
+    const shapes = high ? SHAPES_50 : SHAPES_110;
+    const paths = high ? worldPathsDetailed() : WORLD_PATHS;
+    land = shapes.map((s, i) => shapePath(paths[i], isCovered(s) ? names.get(s.code!) : undefined)).join("");
     dots = covered
       .filter((c) => !IN_110.has(c.code) && POINTS[c.code])
       .map((c) => {
         const at = WORLD_PROJECTION(POINTS[c.code]);
-        return at ? dot(at[0], at[1], 4, c.name) : "";
+        return at ? dot(at[0], at[1], high ? 2 : 4, c.name) : "";
       })
       .join("");
   } else {
     const projection = zoomProjection(covered);
-    // Whole pixels are plenty at this size and keep the file small.
-    const path = geoPath(projection).digits(0);
+    // Whole pixels are plenty at normal size and keep the file small; the
+    // zoomed-in version needs finer coordinates.
+    const path = geoPath(projection).digits(high ? 1 : 0);
+    const r = high ? 3 : 6;
     background = `<rect width="${width}" height="${height}" fill="${COLORS.sea}"/>`;
     land = SHAPES_50.map((s) => shapePath(path(s.feature) ?? "", isCovered(s) ? names.get(s.code!) : undefined)).join("");
     const coveredShapes = SHAPES_50.filter(isCovered);
@@ -197,14 +213,14 @@ export function coverageSvg(covered: Covered[], mode: MapMode): string {
       .filter((s) => path.area(s.feature) > 0 && path.area(s.feature) < TINY_AREA)
       .map((s) => {
         const [x, y] = path.centroid(s.feature);
-        return Number.isFinite(x) ? dot(x, y, 6, names.get(s.code!)!) : "";
+        return Number.isFinite(x) ? dot(x, y, r, names.get(s.code!)!) : "";
       });
     const missing = covered
       .filter((c) => !IN_50.has(c.code) && POINTS[c.code])
       .map((c) => {
         const at = projection(POINTS[c.code]);
         const inside = at && at[0] >= 0 && at[0] <= width && at[1] >= 0 && at[1] <= height;
-        return inside ? dot(at[0], at[1], 6, c.name) : "";
+        return inside ? dot(at[0], at[1], r, c.name) : "";
       });
     dots = [...tiny, ...missing].join("");
   }
@@ -212,8 +228,12 @@ export function coverageSvg(covered: Covered[], mode: MapMode): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">` +
     background +
-    `<g stroke="${COLORS.border}" stroke-width="${mode === "world" ? 0.5 : 0.8}" stroke-linejoin="round">${land}</g>` +
-    `<g fill="${COLORS.covered}" stroke="#ffffff" stroke-width="1.5">${dots}</g>` +
+    (high
+      ? // Borders and dot outlines keep a constant on-screen width when enlarged.
+        `<g stroke="${COLORS.border}" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke">${land.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')}</g>` +
+        `<g fill="${COLORS.covered}" stroke="#ffffff" stroke-width="1.5">${dots.replaceAll("<circle ", '<circle vector-effect="non-scaling-stroke" ')}</g>`
+      : `<g stroke="${COLORS.border}" stroke-width="${mode === "world" ? 0.5 : 0.8}" stroke-linejoin="round">${land}</g>` +
+        `<g fill="${COLORS.covered}" stroke="#ffffff" stroke-width="1.5">${dots}</g>`) +
     `</svg>`
   );
 }

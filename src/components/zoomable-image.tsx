@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const MAX_SCALE = 8;
+/** Past this zoom level, the detailed image is loaded and swapped in. */
+const DETAIL_AT = 1.8;
 const STEP = 1.6;
 
 type View = { scale: number; x: number; y: number };
@@ -12,11 +14,27 @@ const START: View = { scale: 1, x: 0, y: 0 };
  * An image you can zoom and pan: +/− buttons, double-click or double-tap,
  * pinch on touch screens, Ctrl/⌘ + scroll (or a trackpad pinch), and drag.
  * The image is resized rather than scaled with a transform, so the SVG stays sharp.
+ * If `detailedSrc` is given, it is fetched in the background the first time the
+ * visitor zooms in, and replaces `src` once it has loaded.
  */
-export function ZoomableImage({ src, width, height, alt }: { src: string; width: number; height: number; alt: string }) {
+export function ZoomableImage({
+  src,
+  detailedSrc,
+  width,
+  height,
+  alt,
+}: {
+  src: string;
+  detailedSrc?: string;
+  width: number;
+  height: number;
+  alt: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(START);
   const [hint, setHint] = useState(false);
+  const [shown, setShown] = useState(src);
+  const detailRequested = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ dist: number; view: View; mid: { x: number; y: number } } | null>(null);
   const lastTap = useRef(0);
@@ -73,6 +91,15 @@ export function ZoomableImage({ src, width, height, alt }: { src: string; width:
       clearTimeout(hintTimer.current);
     };
   }, [zoomAt]);
+
+  // Load the detailed image once, the first time the visitor zooms in far enough.
+  useEffect(() => {
+    if (!detailedSrc || detailRequested.current || view.scale < DETAIL_AT) return;
+    detailRequested.current = true;
+    const img = new Image();
+    img.onload = () => setShown(detailedSrc);
+    img.src = detailedSrc;
+  }, [detailedSrc, view.scale]);
 
   // Keep the view valid when the frame is resized.
   useEffect(() => {
@@ -147,7 +174,7 @@ export function ZoomableImage({ src, width, height, alt }: { src: string; width:
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a server-generated SVG; nothing to optimise */}
         <img
-          src={src}
+          src={shown}
           width={width}
           height={height}
           alt={alt}
