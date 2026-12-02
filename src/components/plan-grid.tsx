@@ -8,12 +8,20 @@ import {
   IP_ROUTE_LABEL,
   type IpRoute,
 } from "@/lib/format";
-import { PlanCard } from "./plan-card";
+import { PlanCard, planGroup, type PlanGroup } from "./plan-card";
 
-type Filter = { key: string; label: string; test: (p: Plan) => boolean };
-
+/** Identifies a duration, keeping daily plans apart from plans for a set number of days. */
+const dayKeyOf = (p: Plan) => (p.daily ? "daily" : `d${p.days}`);
 /** Identifies a data amount, keeping daily allowances apart from totals. */
 const dataKeyOf = (p: Plan) => `${p.daily ? "day" : "total"}-${p.dataMb}`;
+
+type Coverage = "all" | PlanGroup;
+const DEFAULTS = {
+  coverage: "all" as Coverage,
+  days: "all",
+  data: "any",
+  ip: "any" as IpRoute | "any",
+};
 
 /** Trip lengths the "Help me choose" slider offers: every day up to 30, then longer steps up to the longest plan. */
 function tripStops(longest: number): number[] {
@@ -27,46 +35,146 @@ function tripStops(longest: number): number[] {
 /** Percentage position of slider step i out of n steps, for the track fill and labels. */
 const pct = (i: number, n: number) => (n <= 1 ? 0 : (i / (n - 1)) * 100);
 
+const selectClass =
+  "w-full cursor-pointer appearance-none rounded-[10px] border bg-white bg-[length:16px] bg-[right_10px_center] bg-no-repeat py-2 pr-9 pl-3 text-[15px] text-ink focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/20 focus-visible:outline-none";
+const chevron = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6470' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+};
+
+/** One dropdown filter with its label; "changed" gives it a darker outline. */
+function Menu({
+  label,
+  hint,
+  value,
+  onChange,
+  options,
+  changed,
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { key: string; label: string }[];
+  changed: boolean;
+}) {
+  return (
+    <label className="flex min-w-0 flex-[1_1_calc(50%-6px)] flex-col gap-1 text-[13px] text-muted sm:flex-[1_1_150px]">
+      <span>
+        {label}
+        {hint && <span className="text-[11px]"> ({hint})</span>}
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${selectClass} ${changed ? "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-line"}`}
+        style={chevron}
+      >
+        {options.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function PlanGrid({
   plans,
-  showCoverage = false,
+  coverageFor,
   initialLimit,
 }: {
   plans: Plan[];
-  showCoverage?: boolean;
+  /**
+   * On a country page: the plans may include regional and global plans that
+   * also work there. Adds a Coverage menu and shows where each plan works.
+   */
+  coverageFor?: { code: string; name: string };
   /** Show this many plans until the shopper asks for more. */
   initialLimit?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
-  const filters = useMemo<Filter[]>(() => {
-    const out: Filter[] = [{ key: "all", label: "All", test: () => true }];
-    if (plans.some((p) => p.daily))
-      out.push({ key: "daily", label: "Daily", test: (p) => p.daily });
-    const days = [
-      ...new Set(plans.filter((p) => !p.daily).map((p) => p.days)),
-    ].sort((a, b) => a - b);
-    for (const d of days)
-      out.push({
-        key: `d${d}`,
-        label: formatDays(d),
-        test: (p) => !p.daily && p.days === d,
-      });
-    return out;
-  }, [plans]);
+  const [coverage, setCoverage] = useState<Coverage>(DEFAULTS.coverage);
+  const [days, setDays] = useState(DEFAULTS.days);
+  const [dataKey, setDataKey] = useState(DEFAULTS.data);
+  const [ip, setIp] = useState<IpRoute | "any">(DEFAULTS.ip);
+  const [sort, setSort] = useState<"price" | "data">("price");
 
-  const [active, setActive] = useState("all");
-  const [dataKey, setDataKey] = useState("any");
-  const [ip, setIp] = useState<IpRoute | "any">("any");
+  // Coverage choices with counts, for country pages that mix plan kinds.
+  const groups = useMemo(() => {
+    const count: Record<PlanGroup, number> = {
+      country: 0,
+      regional: 0,
+      global: 0,
+    };
+    for (const p of plans) count[planGroup(p)]++;
+    return count;
+  }, [plans]);
+  const showCoverage =
+    !!coverageFor && Object.values(groups).filter(Boolean).length > 1;
+  const inCoverage = useMemo(
+    () => plans.filter((p) => coverage === "all" || planGroup(p) === coverage),
+    [plans, coverage],
+  );
+
   // Only countries sold in both versions have Hong Kong IP and Local IP plans.
   const ipChoices = useMemo(
     () =>
       (["hk", "local"] as IpRoute[]).filter((r) =>
-        plans.some((p) => p.ipRoute === r),
+        inCoverage.some((p) => p.ipRoute === r),
       ),
-    [plans],
+    [inCoverage],
   );
-  const [sort, setSort] = useState<"price" | "data">("price");
+  const ipActive = ipChoices.length > 1 ? ip : "any";
+  const byIp = useMemo(
+    () =>
+      inCoverage.filter((p) => ipActive === "any" || p.ipRoute === ipActive),
+    [inCoverage, ipActive],
+  );
+
+  // Duration choices offered by the plans in view.
+  const dayOptions = useMemo(() => {
+    const fixed = [
+      ...new Set(byIp.filter((p) => !p.daily).map((p) => p.days)),
+    ].sort((a, b) => a - b);
+    return [
+      { key: "all", label: "Any length" },
+      ...(byIp.some((p) => p.daily)
+        ? [{ key: "daily", label: "Daily plans" }]
+        : []),
+      ...fixed.map((d) => ({ key: `d${d}`, label: formatDays(d) })),
+    ];
+  }, [byIp]);
+  const daysActive = dayOptions.some((o) => o.key === days) ? days : "all";
+  const byDays = useMemo(
+    () =>
+      byIp.filter((p) => daysActive === "all" || dayKeyOf(p) === daysActive),
+    [byIp, daysActive],
+  );
+
+  // Data amounts offered by the plans of the chosen duration. A daily plan's
+  // amount is per day ("1 GB/day"), so it is a separate choice from "1 GB".
+  const dataOptions = useMemo(() => {
+    const seen = new Map<string, Plan>();
+    for (const p of byDays)
+      if (!seen.has(dataKeyOf(p))) seen.set(dataKeyOf(p), p);
+    const amounts = [...seen.values()].sort(
+      (a, b) => Number(a.daily) - Number(b.daily) || a.dataMb - b.dataMb,
+    );
+    return [
+      { key: "any", label: "Any amount" },
+      ...amounts.map((p) => ({
+        key: dataKeyOf(p),
+        label: formatData(p.dataMb, p.daily),
+      })),
+    ];
+  }, [byDays]);
+  // If the chosen amount isn't offered for the new duration, go back to "Any".
+  const dataActive = dataOptions.some((o) => o.key === dataKey)
+    ? dataKey
+    : "any";
 
   // ---- "Help me choose": sliders for trip length and data needed ----
   // Daily plans are priced per day, so the helper compares plans for the whole trip only.
@@ -99,58 +207,23 @@ export function PlanGrid({
   const tripDays = daySteps[Math.min(dayIdx, daySteps.length - 1)];
   const needMb = dataSteps[Math.min(dataIdx, dataSteps.length - 1)] ?? 0;
 
-  const byDuration = useMemo(() => {
-    const f = filters.find((x) => x.key === active) ?? filters[0];
-    return plans.filter((p) => f.test(p) && (ip === "any" || p.ipRoute === ip));
-  }, [plans, filters, active, ip]);
-
-  // Data amounts offered by the plans of the chosen duration. A daily plan's
-  // amount is per day ("1 GB/day"), so it is a separate choice from "1 GB".
-  const dataFilters = useMemo<Filter[]>(() => {
-    const seen = new Map<string, Plan>();
-    for (const p of byDuration)
-      seen.set(dataKeyOf(p), seen.get(dataKeyOf(p)) ?? p);
-    const amounts = [...seen.values()].sort(
-      (a, b) => Number(a.daily) - Number(b.daily) || a.dataMb - b.dataMb,
-    );
-    return [
-      { key: "any", label: "Any", test: () => true },
-      ...amounts.map((p) => ({
-        key: dataKeyOf(p),
-        label: formatData(p.dataMb, p.daily),
-        test: (q: Plan) => dataKeyOf(q) === dataKeyOf(p),
-      })),
-    ];
-  }, [byDuration]);
-
-  // If the chosen amount isn't offered for the new duration, go back to "Any".
-  const dataFilter =
-    dataFilters.find((x) => x.key === dataKey) ?? dataFilters[0];
-
   const shown = useMemo(() => {
+    const order = (a: Plan, b: Plan) =>
+      sort === "price"
+        ? a.priceCents - b.priceCents ||
+          Number(a.kind !== "country") - Number(b.kind !== "country") ||
+          a.days - b.days
+        : b.dataMb - a.dataMb || a.priceCents - b.priceCents;
     if (helping) {
-      // Plans that cover the whole trip with at least the data chosen, cheapest first.
-      return tripPlans
-        .filter(
-          (p) =>
-            p.days >= tripDays &&
-            p.dataMb >= needMb &&
-            (ip === "any" || p.ipRoute === ip),
-        )
-        .sort((a, b) =>
-          sort === "price"
-            ? a.priceCents - b.priceCents || a.days - b.days
-            : b.dataMb - a.dataMb || a.priceCents - b.priceCents,
-        );
+      // Plans that cover the whole trip with at least the data chosen.
+      return byIp
+        .filter((p) => !p.daily && p.days >= tripDays && p.dataMb >= needMb)
+        .sort(order);
     }
-    return byDuration
-      .filter(dataFilter.test)
-      .sort((a, b) =>
-        sort === "price"
-          ? a.priceCents - b.priceCents
-          : b.dataMb - a.dataMb || a.priceCents - b.priceCents,
-      );
-  }, [helping, tripPlans, tripDays, needMb, ip, byDuration, dataFilter, sort]);
+    return byDays
+      .filter((p) => dataActive === "any" || dataKeyOf(p) === dataActive)
+      .sort(order);
+  }, [helping, byIp, byDays, tripDays, needMb, dataActive, sort]);
 
   // The best match is the cheapest plan that fits, whatever the sort order.
   const bestCode = helping
@@ -172,12 +245,18 @@ export function PlanGrid({
     ].join(" · ");
   };
 
-  const chip = (selected: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-sm transition ${
-      selected
-        ? "border-ink bg-ink text-white"
-        : "border-line bg-card text-muted hover:text-ink"
-    }`;
+  const filtered =
+    coverage !== DEFAULTS.coverage ||
+    daysActive !== DEFAULTS.days ||
+    dataActive !== DEFAULTS.data ||
+    ipActive !== DEFAULTS.ip;
+  const clearFilters = () => {
+    setCoverage(DEFAULTS.coverage);
+    setDays(DEFAULTS.days);
+    setDataKey(DEFAULTS.data);
+    setIp(DEFAULTS.ip);
+    setExpanded(false);
+  };
 
   const dayTicks = [1, 7, 14, 30, daySteps[daySteps.length - 1]]
     .filter((d, i, a) => daySteps.includes(d) && a.indexOf(d) === i)
@@ -190,19 +269,111 @@ export function PlanGrid({
 
   const visible =
     initialLimit && !expanded ? shown.slice(0, initialLimit) : shown;
+  const coverageLabel: Record<Coverage, string> = {
+    all: "All plans",
+    country: coverageFor ? `${coverageFor.name} only` : "This country only",
+    regional: "Regional Plans",
+    global: "Global Plans",
+  };
 
   return (
     <div>
-      {/* A fixed toolbar: "Help me choose" on the left, Sort always on the right. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {canHelp ? (
+      <div
+        role="group"
+        aria-label="Filter plans"
+        className="mb-4 flex flex-wrap items-end gap-x-3 gap-y-2.5 rounded-2xl border border-line bg-card p-3.5"
+      >
+        {showCoverage && (
+          <Menu
+            label="Coverage"
+            value={coverage}
+            onChange={(v) => {
+              setCoverage(v as Coverage);
+              setExpanded(false);
+            }}
+            changed={coverage !== DEFAULTS.coverage}
+            options={(["all", "country", "regional", "global"] as Coverage[])
+              .filter((k) => k === "all" || groups[k as PlanGroup] > 0)
+              .map((k) => ({
+                key: k,
+                label: `${coverageLabel[k]} (${k === "all" ? plans.length : groups[k as PlanGroup]})`,
+              }))}
+          />
+        )}
+        {!helping && dayOptions.length > 2 && (
+          <Menu
+            label="Days"
+            value={daysActive}
+            onChange={(v) => {
+              setDays(v);
+              setExpanded(false);
+            }}
+            changed={daysActive !== DEFAULTS.days}
+            options={dayOptions}
+          />
+        )}
+        {!helping && dataOptions.length > 2 && (
+          <Menu
+            label="Data"
+            value={dataActive}
+            onChange={(v) => {
+              setDataKey(v);
+              setExpanded(false);
+            }}
+            changed={dataActive !== DEFAULTS.data}
+            options={dataOptions}
+          />
+        )}
+        {ipChoices.length > 1 && (
+          <Menu
+            label="IP"
+            hint={
+              showCoverage && coverageFor
+                ? `${coverageFor.name}-only plans`
+                : undefined
+            }
+            value={ipActive}
+            onChange={(v) => {
+              setIp(v as IpRoute | "any");
+              setExpanded(false);
+            }}
+            changed={ipActive !== DEFAULTS.ip}
+            options={[
+              { key: "any", label: "Either" },
+              ...ipChoices.map((r) => ({ key: r, label: IP_ROUTE_LABEL[r] })),
+            ]}
+          />
+        )}
+        <Menu
+          label="Sort"
+          value={sort}
+          onChange={(v) => setSort(v as "price" | "data")}
+          changed={false}
+          options={[
+            { key: "price", label: "Lowest price" },
+            { key: "data", label: "Most data" },
+          ]}
+        />
+        {filtered && !helping && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="w-full px-1 py-1 text-left text-sm font-semibold text-brand underline underline-offset-[3px] sm:w-auto sm:py-2"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {canHelp && (
+        <div className="mb-4">
           <button
             ref={helpButton}
             type="button"
             onClick={() => setHelping((h) => !h)}
             aria-expanded={helping}
             aria-controls={`${id}-helper`}
-            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-brand px-4 py-2 text-[15px] font-semibold transition ${
+            className={`inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-brand px-4 py-2 text-[15px] font-semibold transition ${
               helping
                 ? "bg-brand text-white hover:bg-brand-hover"
                 : "bg-brand-soft text-brand hover:bg-brand/15"
@@ -222,21 +393,8 @@ export function PlanGrid({
             </svg>
             Help me choose
           </button>
-        ) : (
-          <span />
-        )}
-        <label className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted">
-          Sort
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as "price" | "data")}
-            className="rounded-lg border border-line bg-card px-2 py-1.5 text-ink"
-          >
-            <option value="price">Lowest price</option>
-            <option value="data">Most data</option>
-          </select>
-        </label>
-      </div>
+        </div>
+      )}
 
       {helping && (
         <div
@@ -338,113 +496,28 @@ export function PlanGrid({
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2.5">
-          {!helping && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className="w-14 shrink-0 text-sm text-muted"
-                id={`${id}-days`}
-              >
-                Days
-              </span>
-              <div
-                role="group"
-                aria-labelledby={`${id}-days`}
-                className="flex flex-wrap gap-1.5"
-              >
-                {filters.map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setActive(f.key)}
-                    aria-pressed={active === f.key}
-                    className={chip(active === f.key)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {!helping && dataFilters.length > 2 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className="w-14 shrink-0 text-sm text-muted"
-                id={`${id}-data`}
-              >
-                Data
-              </span>
-              <div
-                role="group"
-                aria-labelledby={`${id}-data`}
-                className="flex flex-wrap gap-1.5"
-              >
-                {dataFilters.map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setDataKey(f.key)}
-                    aria-pressed={dataFilter.key === f.key}
-                    className={chip(dataFilter.key === f.key)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {ipChoices.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className="w-14 shrink-0 text-sm text-muted"
-                id={`${id}-ip`}
-              >
-                IP
-              </span>
-              <div
-                role="group"
-                aria-labelledby={`${id}-ip`}
-                className="flex flex-wrap gap-1.5"
-              >
-                {(["any", ...ipChoices] as const).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setIp(r)}
-                    aria-pressed={ip === r}
-                    className={chip(ip === r)}
-                  >
-                    {r === "any" ? "Any" : IP_ROUTE_LABEL[r]}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <p className="mb-3 text-sm text-muted" aria-live="polite">
+        {helping && shown.length > 0 ? (
+          <>
+            <strong className="font-semibold text-ink">
+              {shown.length} {shown.length === 1 ? "plan fits" : "plans fit"}
+            </strong>{" "}
+            a {tripDays}-day trip with at least {formatData(needMb)}.
+          </>
+        ) : !helping ? (
+          `${shown.length} ${shown.length === 1 ? "plan" : "plans"}`
+        ) : null}
+      </p>
 
-      {helping && (
-        <p className="mb-4 text-[15px] text-muted" aria-live="polite">
-          {shown.length > 0 ? (
-            <>
-              <strong className="font-semibold text-ink">
-                {shown.length} {shown.length === 1 ? "plan fits" : "plans fit"}
-              </strong>{" "}
-              a {tripDays}-day trip with at least {formatData(needMb)}.
-            </>
-          ) : null}
-        </p>
-      )}
-
-      {helping && shown.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line bg-card p-6 text-center text-muted">
-          No single plan covers {formatDays(tripDays)} with {formatData(needMb)}
-          . Try less data or a shorter trip
-          {plans.some((p) => p.daily)
-            ? ", or close this and look at the daily plans"
-            : ""}
-          .
+          {helping
+            ? `No single plan covers ${formatDays(tripDays)} with ${formatData(needMb)}. Try less data or a shorter trip${
+                plans.some((p) => p.daily)
+                  ? ", or close this and look at the daily plans"
+                  : ""
+              }.`
+            : "No plans match these filters."}
         </p>
       ) : (
         <div className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -452,7 +525,7 @@ export function PlanGrid({
             <PlanCard
               key={p.code}
               plan={p}
-              showCoverage={showCoverage}
+              coverageFor={coverageFor}
               best={p.code === bestCode}
               note={helping ? fitNote(p) : undefined}
             />

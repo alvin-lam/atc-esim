@@ -25,14 +25,42 @@ export function toCartPlan(p: Plan): CartPlan {
   };
 }
 
+/** Which kind of plan this is on a country page: the country's own, regional or global. */
+export type PlanGroup = "country" | "regional" | "global";
+export const planGroup = (p: Plan): PlanGroup =>
+  p.kind === "country"
+    ? "country"
+    : /^global/i.test(p.coverageName.trim())
+      ? "global"
+      : "regional";
+
+const GROUP_STYLE: Record<PlanGroup, string> = {
+  country: "bg-brand-soft text-brand",
+  regional: "bg-[#e8eefc] text-[#2446a8]",
+  global: "bg-[#f1e9fb] text-[#6b2fa8]",
+};
+
+/** "Also works in South Korea, Thailand, Singapore and 8 more." */
+function alsoWorksIn(plan: Plan, exceptCode: string): string {
+  const others = plan.countries.filter((c) => c.code !== exceptCode);
+  if (others.length === 0) return "";
+  if (planGroup(plan) === "global")
+    return `Also works in ${others.length} other countries worldwide.`;
+  const named = others.slice(0, 3).map((c) => c.name);
+  const rest = others.length - named.length;
+  if (rest > 0) return `Also works in ${named.join(", ")} and ${rest} more.`;
+  return `Also works in ${named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : named[0]}.`;
+}
+
 export function PlanCard({
   plan,
-  showCoverage = false,
+  coverageFor,
   best = false,
   note,
 }: {
   plan: Plan;
-  showCoverage?: boolean;
+  /** On a country page: show where the plan works, relative to this country. */
+  coverageFor?: { code: string; name: string };
   /** Marks the card as the best match for the shopper's trip. */
   best?: boolean;
   /** A short line on how the plan fits the trip, e.g. "5 spare days". */
@@ -51,15 +79,16 @@ export function PlanCard({
           Best match
         </span>
       )}
-      {showCoverage && (
-        <p className="mb-2 flex items-center gap-1.5 text-sm text-muted">
-          <span className="flag">
+      {coverageFor && (
+        <p
+          className={`mb-3 inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-xs font-semibold ${GROUP_STYLE[planGroup(plan)]}`}
+        >
+          <span className="flag" aria-hidden>
             {plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}
           </span>
-          {plan.coverageName}
-          {plan.kind === "region" && (
-            <span>· {plan.countries.length} countries</span>
-          )}
+          {plan.kind === "country"
+            ? `${coverageFor.name} only`
+            : `${plan.coverageName} · ${plan.countries.length} countries`}
         </p>
       )}
       <div className="flex items-baseline justify-between gap-3">
@@ -81,6 +110,11 @@ export function PlanCard({
         Valid {formatDays(plan.days)}
         {plan.voice && " · includes calls & SMS"}
       </p>
+      {coverageFor && plan.kind === "region" && (
+        <p className="mt-1.5 text-sm text-muted">
+          {alsoWorksIn(plan, coverageFor.code)}
+        </p>
+      )}
       <ul className="mt-4 flex flex-wrap gap-1.5 text-xs">
         <li className="rounded-full bg-brand-soft px-2.5 py-1 text-brand">
           {plan.speed}
@@ -100,7 +134,7 @@ export function PlanCard({
         )}
       </ul>
       {note && <p className="mt-3 text-sm text-brand">{note}</p>}
-      <div className="mt-5 flex items-center gap-3">
+      <div className="mt-auto flex items-center gap-3 pt-5">
         <div className="flex-1">
           <AddToCart plan={toCartPlan(plan)} />
         </div>
