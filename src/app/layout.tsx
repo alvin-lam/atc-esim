@@ -44,6 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/#regions" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
                   Regional plans
                 </Link>
+                <Link href="/#global" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink lg:block">
+                  Global plans
+                </Link>
                 <Link href="/#how" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:block">
                   How it works
                 </Link>
