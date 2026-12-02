@@ -129,7 +129,10 @@ export async function fulfillCheckoutSession(sessionId: string): Promise<Fulfill
   // refund the missing ones and tell the customer.
   let shortfall: Shortfall | undefined;
   if (FAILED_ORDER_STATUSES.has(orderStatus)) {
-    shortfall = await refundShortfall(s, session, pi, esims.filter((e) => e.activationCode));
+    // The order is over: eSIMs without an activation code will never arrive,
+    // and are refunded below, so they aren't shown as cards either.
+    esims = esims.filter((e) => e.activationCode);
+    shortfall = await refundShortfall(s, session, pi, esims);
   }
   return { state: "delivered", orderId, orderRef, email: session.customer_details?.email, esims, shortfall };
 }
@@ -173,12 +176,14 @@ async function refundShortfall(
   // Never more than was paid. A second refund is prevented by the check for
   // existing refunds below and by the idempotency key.
   const refundCents = Math.min(owed, pi.amount_received ?? 0);
-  const base = { ordered: units.length, issued: issued.length, refundCents: owed, currency: session.currency ?? "usd" };
-  if (owed <= 0) return { ...base, refund: "none" };
+  const base = { ordered: units.length, issued: issued.length, refundCents, currency: session.currency ?? "usd" };
+  if (refundCents <= 0) return { ...base, refund: "none" };
 
-  const existing = await s.refunds.list({ payment_intent: pi.id, limit: 10 });
-  let refunds = existing.data;
-  if (refunds.length === 0 && refundCents > 0) {
+  // Only this shortfall refund counts; a refund support made by hand for
+  // another reason doesn't stop it (the idempotency key prevents duplicates).
+  const existing = await s.refunds.list({ payment_intent: pi.id, limit: 100 });
+  let refunds = existing.data.filter((r) => r.metadata?.missing_esims);
+  if (refunds.length === 0) {
     console.error("[fulfillment] partial order, refunding missing eSIMs", session.id, `${issued.length}/${units.length}`, owed);
     await s.paymentIntents.update(pi.id, {
       metadata: { fulfillment: "partial", missing_esims: String(units.length - issued.length), partial_refund_cents: String(owed) },
