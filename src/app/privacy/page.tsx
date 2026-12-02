@@ -136,8 +136,9 @@ export default function PrivacyPage() {
           body: (
             <p>
               Our website uses encrypted connections (HTTPS), and payments are handled by Stripe, a certified payment
-              processor. Your QR code page is reachable only through the unique link from your checkout. Treat that
-              link and your QR code like a password: anyone who has them can install your eSIM. No method of
+              processor. Your order page can be opened only with the unique link from your checkout, or with your order
+              number together with the email you paid with. Treat these and your QR code like a password: anyone who has
+              them can install your eSIM. No method of
               transmission or storage is completely secure, but we work to protect your information.
             </p>
           ),

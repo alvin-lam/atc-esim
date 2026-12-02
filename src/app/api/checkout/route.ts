@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       },
     })),
     metadata,
-    payment_intent_data: { metadata, description: `${STORE_NAME} eSIM order` },
+    payment_intent_data: { metadata, description: `${STORE_NAME} order` },
     success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/cart`,
   });

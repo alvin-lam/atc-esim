@@ -101,6 +101,14 @@ export function OrderStatus() {
         Install it now while you have Wi-Fi, then turn it on when you land. Bookmark this page: it is your copy of the QR
         code{status.email ? `, and your receipt was sent to ${status.email}` : ""}.
       </p>
+      <p className="mt-3 rounded-xl bg-paper px-4 py-3 text-sm text-muted">
+        <strong className="font-semibold text-ink">Save your order number: {status.orderId}.</strong> If you lose this
+        page, you can get back to it from{" "}
+        <Link href="/find-my-esim" className="font-medium text-brand underline underline-offset-2">
+          Find my eSIM
+        </Link>{" "}
+        with this number and the email you paid with.
+      </p>
       <div className="mt-8 space-y-6">
         {status.esims.map((e, i) => (
           <EsimCard key={e.id || i} esim={e} index={i} total={status.esims.length} />

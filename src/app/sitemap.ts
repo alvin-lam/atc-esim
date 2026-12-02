@@ -14,6 +14,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: url("/destinations"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: url("/faq"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: url("/contact"), lastModified: now, changeFrequency: "yearly", priority: 0.4 },
+    { url: url("/find-my-esim"), lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: url("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: url("/privacy"), lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     ...destinations.map((d) => ({

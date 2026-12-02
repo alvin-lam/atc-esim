@@ -60,12 +60,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <footer className="mt-20 border-t border-line">
             <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-10 text-sm text-muted sm:flex-row sm:justify-between sm:px-6">
-              <p>
-                © {STORE_NAME}. Prices in USD. Your phone must be unlocked and eSIM-compatible.
-              </p>
+              <div className="space-y-1">
+                <p>
+                  © {new Date().getFullYear()}{" "}
+                  <a href="https://alltripsconsidered.com/" className="hover:text-ink hover:underline">
+                    All Trips Considered
+                  </a>
+                  . All rights reserved.
+                </p>
+                <p>Prices in USD. Your phone must be unlocked and eSIM-compatible.</p>
+              </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 <Link href="/faq" className="hover:text-ink">
                   FAQ
+                </Link>
+                <Link href="/find-my-esim" className="hover:text-ink">
+                  Find my eSIM
+                </Link>
+                <Link href="/contact" className="hover:text-ink">
+                  Contact
                 </Link>
                 <Link href="/faq#refunds" className="hover:text-ink">
                   Refund policy
