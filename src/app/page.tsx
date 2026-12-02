@@ -2,7 +2,10 @@ import Link from "next/link";
 import countries from "i18n-iso-countries";
 import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
-import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
+import {
+  DestinationSearch,
+  type SearchEntry,
+} from "@/components/destination-search";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_NAME, STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { pageMeta, SITE_URL } from "@/lib/seo";
@@ -28,7 +31,12 @@ const siteJsonLd = [
     logo: `${SITE_URL}/icon.png`,
     ...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {}),
   },
-  { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: SITE_URL,
+  },
 ];
 
 /** Rebuild this page from the catalog at most once an hour. */
@@ -37,7 +45,9 @@ export const revalidate = 3600;
 export default async function Home() {
   const { destinations, regions, plans } = await getCatalog();
   // Worldwide plans get their own section; the rest are regional.
-  const globalRegions = regions.filter(isGlobalRegion).sort((a, b) => a.countryCount - b.countryCount);
+  const globalRegions = regions
+    .filter(isGlobalRegion)
+    .sort((a, b) => a.countryCount - b.countryCount);
   const regionalOnly = regions.filter((r) => !isGlobalRegion(r));
 
   const entries: SearchEntry[] = [
@@ -48,9 +58,16 @@ export default async function Home() {
       code3: countries.alpha2ToAlpha3(d.code),
       fromCents: d.fromCents,
     })),
-    ...regions.map((r) => ({ href: `/region/${r.slug}`, label: r.name, fromCents: r.fromCents, hint: `${r.countryCount} countries` })),
+    ...regions.map((r) => ({
+      href: `/region/${r.slug}`,
+      label: r.name,
+      fromCents: r.fromCents,
+      hint: `${r.countryCount} countries`,
+    })),
   ];
-  const popular = POPULAR.map((c) => destinations.find((d) => d.code === c)).filter((d) => d !== undefined);
+  const popular = POPULAR.map((c) =>
+    destinations.find((d) => d.code === c),
+  ).filter((d) => d !== undefined);
   const lowest = Math.min(...plans.map((p) => p.priceCents));
 
   return (
@@ -66,8 +83,10 @@ export default async function Home() {
           Skip the roaming bill.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-muted">
-          Buy a travel eSIM before you fly. Scan the QR code, switch it on when you land, and you&apos;re online on a local
-          network.
+          Buy a travel eSIM before you travel.
+          <br />
+          Scan the QR code, switch it on when you arrive, and you&apos;re online
+          on a local network.
         </p>
         <div className="mt-8">
           <DestinationSearch
@@ -85,8 +104,13 @@ export default async function Home() {
 
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-5 flex items-end justify-between">
-          <h2 className="text-2xl font-semibold tracking-tight">Popular destinations</h2>
-          <Link href="/destinations" className="text-sm font-medium text-brand hover:underline">
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Popular destinations
+          </h2>
+          <Link
+            href="/destinations"
+            className="text-sm font-medium text-brand hover:underline"
+          >
             All {destinations.length} countries →
           </Link>
         </div>
@@ -100,7 +124,9 @@ export default async function Home() {
                 <span className="flag text-3xl">{flagEmoji(d.code)}</span>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{d.name}</span>
-                  <span className="text-sm text-muted">from {formatPrice(d.fromCents)}</span>
+                  <span className="text-sm text-muted">
+                    from {formatPrice(d.fromCents)}
+                  </span>
                 </span>
               </Link>
             </li>
@@ -108,8 +134,13 @@ export default async function Home() {
         </ul>
       </section>
 
-      <section id="regions" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
-        <h2 className="text-2xl font-semibold tracking-tight">Multi-country plans</h2>
+      <section
+        id="regions"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6"
+      >
+        <h2 className="text-2xl font-semibold tracking-tight">
+          Multi-country plans
+        </h2>
         <p className="mt-1 text-muted">One eSIM for the whole trip.</p>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {regionalOnly.map((r) => (
@@ -121,10 +152,13 @@ export default async function Home() {
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{r.name}</span>
                   <span className="text-sm text-muted">
-                    {r.countryCount} countries · {r.planCount} {r.planCount === 1 ? "plan" : "plans"}
+                    {r.countryCount} countries · {r.planCount}{" "}
+                    {r.planCount === 1 ? "plan" : "plans"}
                   </span>
                 </span>
-                <span className="shrink-0 text-sm text-muted">from {formatPrice(r.fromCents)}</span>
+                <span className="shrink-0 text-sm text-muted">
+                  from {formatPrice(r.fromCents)}
+                </span>
               </Link>
             </li>
           ))}
@@ -132,12 +166,23 @@ export default async function Home() {
       </section>
 
       {globalRegions.length > 0 && (
-        <section id="global" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
-          <h2 className="text-2xl font-semibold tracking-tight">Global plans</h2>
-          <p className="mt-1 text-muted">One eSIM that works across 100+ countries. Made for multi-stop trips.</p>
+        <section
+          id="global"
+          className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6"
+        >
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Global plans
+          </h2>
+          <p className="mt-1 text-muted">
+            One eSIM that works across 100+ countries. Made for multi-stop
+            trips.
+          </p>
           <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {globalRegions.map((r) => {
-              const withVoice = plans.some((p) => p.kind === "region" && p.coverageKey === r.slug && p.voice);
+              const withVoice = plans.some(
+                (p) =>
+                  p.kind === "region" && p.coverageKey === r.slug && p.voice,
+              );
               return (
                 <li key={r.slug}>
                   <Link
@@ -147,16 +192,21 @@ export default async function Home() {
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 font-semibold">
-                          <span aria-hidden className="flag text-xl">🌍</span>
+                          <span aria-hidden className="flag text-xl">
+                            🌍
+                          </span>
                           <span className="truncate">{r.name}</span>
                         </span>
                         <span className="mt-1 block text-sm text-muted">
-                          {r.countryCount} countries · {r.planCount} {r.planCount === 1 ? "plan" : "plans"}
+                          {r.countryCount} countries · {r.planCount}{" "}
+                          {r.planCount === 1 ? "plan" : "plans"}
                         </span>
                       </span>
                       <span className="shrink-0 text-right text-sm text-muted">
                         from
-                        <span className="block text-lg font-semibold text-ink">{formatPrice(r.fromCents)}</span>
+                        <span className="block text-lg font-semibold text-ink">
+                          {formatPrice(r.fromCents)}
+                        </span>
                       </span>
                     </span>
                     {withVoice && (
@@ -172,16 +222,33 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6">
+      <section
+        id="how"
+        className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6"
+      >
         <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
           {[
-            ["Pick a plan", "Choose your destination, data and number of days. Pay securely with card, Apple Pay or Google Pay."],
-            ["Install in a minute", "Your QR code appears right after payment. Scan it, or tap Install on iPhone or Android."],
-            ["Switch on when you land", "Turn on the eSIM line and data roaming at your destination. Keep your usual number for calls."],
+            [
+              "Pick a plan",
+              "Choose your destination, data and number of days. Pay securely with card, Apple Pay or Google Pay.",
+            ],
+            [
+              "Install in a minute",
+              "Your QR code appears right after payment. Scan it, or tap Install on iPhone or Android.",
+            ],
+            [
+              "Switch on when you land",
+              "Turn on the eSIM line and data roaming at your destination. Keep your usual number for calls.",
+            ],
           ].map(([title, text], i) => (
-            <li key={title} className="rounded-2xl border border-line bg-card p-6">
-              <span className="grid size-8 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{i + 1}</span>
+            <li
+              key={title}
+              className="rounded-2xl border border-line bg-card p-6"
+            >
+              <span className="grid size-8 place-items-center rounded-full bg-brand text-sm font-semibold text-white">
+                {i + 1}
+              </span>
               <h3 className="mt-4 font-semibold">{title}</h3>
               <p className="mt-1.5 text-sm text-muted">{text}</p>
             </li>
