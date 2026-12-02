@@ -67,6 +67,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/faq#refunds" className="hover:text-ink">
                   Refund policy
                 </Link>
+                <Link href="/terms" className="hover:text-ink">
+                  Terms
+                </Link>
+                <Link href="/privacy" className="hover:text-ink">
+                  Privacy
+                </Link>
                 {SUPPORT_EMAIL && (
                   <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">
                     {SUPPORT_EMAIL}

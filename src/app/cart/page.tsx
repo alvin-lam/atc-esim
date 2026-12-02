@@ -117,6 +117,17 @@ export default function CartPage() {
               Refund policy
             </Link>
           </p>
+          <p className="mt-2 text-xs text-muted">
+            By checking out, you agree to our{" "}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
+              terms of service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+              privacy policy
+            </Link>
+            .
+          </p>
         </aside>
       </div>
     </div>
