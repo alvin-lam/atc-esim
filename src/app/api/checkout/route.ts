@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCatalog } from "@/lib/catalog";
 import { getBalanceCents } from "@/lib/roam";
 import { stripe, stripeConfigured } from "@/lib/stripe";
-import { encodeLines, type PaidLine } from "@/lib/cart-codec";
+import { decodeLines, encodeLines, type PaidLine } from "@/lib/cart-codec";
 import { formatData, formatDays, IP_ROUTE_LABEL } from "@/lib/format";
 import { MAX_LINES, MAX_QTY_PER_LINE, STORE_NAME } from "@/lib/config";
 import { rateLimited } from "@/lib/rate-limit";
@@ -17,6 +17,30 @@ function error(
 
 const UNAVAILABLE =
   "Checkout is temporarily unavailable. Please try again later.";
+
+/** How long a Stripe Checkout page stays open. Stripe's minimum is 30 minutes. */
+const CHECKOUT_MINUTES = 30;
+
+/**
+ * ROAM wholesale cost of the checkouts that are still open and could be paid.
+ * If Stripe can't be asked, nothing is held back (the old behaviour), and an
+ * order that then can't be fulfilled is refunded automatically.
+ */
+async function reservedByOpenCheckouts(): Promise<number> {
+  try {
+    const since = Math.floor(Date.now() / 1000) - (CHECKOUT_MINUTES + 1) * 60;
+    let total = 0;
+    for await (const session of stripe().checkout.sessions.list({ status: "open", created: { gte: since }, limit: 100 })) {
+      for (const l of decodeLines(session.metadata?.lines)) {
+        if (Number.isFinite(l.wholesaleCents) && Number.isFinite(l.quantity)) total += l.wholesaleCents * l.quantity;
+      }
+    }
+    return total;
+  } catch (err) {
+    console.error("[checkout] could not list open checkouts; not holding any balance", err);
+    return 0;
+  }
+}
 
 export async function POST(req: NextRequest) {
   if (!stripeConfigured()) return error("Checkout is not configured yet.", 503);
@@ -96,11 +120,13 @@ export async function POST(req: NextRequest) {
     (sum, l) => sum + l.wholesaleCents * l.quantity,
     0,
   );
+  // Checkouts still open could each be paid, so the balance they would use is
+  // held back: several shoppers at once can't add up to more than the balance.
   try {
-    const balance = await getBalanceCents();
-    if (balance < wholesaleTotal) {
+    const [balance, reserved] = await Promise.all([getBalanceCents(), reservedByOpenCheckouts()]);
+    if (balance - reserved < wholesaleTotal) {
       console.error(
-        `[checkout] ROAM balance ${balance} < required ${wholesaleTotal}`,
+        `[checkout] ROAM balance ${balance} minus ${reserved} held for open checkouts < required ${wholesaleTotal}`,
       );
       return error(UNAVAILABLE, 503);
     }
@@ -119,6 +145,8 @@ export async function POST(req: NextRequest) {
   try {
     session = await stripe().checkout.sessions.create({
       mode: "payment",
+      // A short window keeps the balance held for open checkouts close to real demand.
+      expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
       line_items: lines.map((l) => ({
         quantity: l.quantity,
         price_data: {

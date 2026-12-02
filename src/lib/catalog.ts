@@ -93,25 +93,47 @@ function toPlan(p: RoamProduct): Plan {
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
 export const getCatalog = unstable_cache(loadCatalog, ["catalog-v2"], { revalidate: 3600, tags: ["catalog"] });
 
-// One rebuild at a time per server instance, and the last good catalog to fall
-// back on, so a ROAM outage doesn't send every visitor into its own slow rebuild.
-let inflight: Promise<Catalog> | null = null;
-let lastGood: Catalog | null = null;
+// Catalog loading state shared by everything in this server process. Pages and
+// API routes are bundled separately, so a plain module variable would give each
+// its own copy; globalThis gives them one.
+type CatalogState = { inflight: Promise<Catalog> | null; lastGood: Catalog | null; failedAt: number; lastError: unknown };
+const state: CatalogState = ((globalThis as { __atcCatalog?: CatalogState }).__atcCatalog ??= {
+  inflight: null,
+  lastGood: null,
+  failedAt: 0,
+  lastError: null,
+});
 
+/** After a failed rebuild with nothing to fall back on, fail fast for this long instead of retrying on every request. */
+const FAILURE_COOLDOWN_MS = 30_000;
+
+/**
+ * One rebuild at a time, falling back to the last good catalog when ROAM
+ * fails, so an outage doesn't send every visitor into its own slow rebuild.
+ */
 function loadCatalog(): Promise<Catalog> {
-  inflight ??= buildCatalog()
-    .then((catalog) => (lastGood = catalog))
+  if (!state.lastGood && state.failedAt && Date.now() - state.failedAt < FAILURE_COOLDOWN_MS) {
+    return Promise.reject(state.lastError ?? new Error("Catalog unavailable"));
+  }
+  state.inflight ??= buildCatalog()
+    .then((catalog) => {
+      state.lastGood = catalog;
+      state.failedAt = 0;
+      return catalog;
+    })
     .catch((err) => {
-      if (lastGood) {
+      if (state.lastGood) {
         console.error("[catalog] rebuild failed; serving the last good catalog", err);
-        return lastGood;
+        return state.lastGood;
       }
+      state.failedAt = Date.now();
+      state.lastError = err;
       throw err;
     })
     .finally(() => {
-      inflight = null;
+      state.inflight = null;
     });
-  return inflight;
+  return state.inflight;
 }
 
 async function buildCatalog(): Promise<Catalog> {
