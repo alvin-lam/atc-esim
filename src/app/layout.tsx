@@ -5,7 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
 import { BackToTop } from "@/components/back-to-top";
-import { STORE_NAME } from "@/lib/config";
+import { SITE_NAME, STORE_NAME } from "@/lib/config";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -16,10 +16,10 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 // or every page would inherit the home page's canonical.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `Travel eSIMs for 170+ countries · ${STORE_NAME}`, template: `%s · ${STORE_NAME}` },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  applicationName: STORE_NAME,
-  openGraph: { type: "website", siteName: STORE_NAME, locale: "en_US" },
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US" },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };

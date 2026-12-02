@@ -4,7 +4,7 @@ import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
 import { DestinationSearch, type SearchEntry } from "@/components/destination-search";
 import { JsonLd } from "@/components/json-ld";
-import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { SITE_NAME, STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { pageMeta, SITE_URL } from "@/lib/seo";
 
 export async function generateMetadata() {
@@ -12,7 +12,7 @@ export async function generateMetadata() {
   const { plans } = await getCatalog();
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   return pageMeta({
-    title: `Travel eSIMs for 170+ countries · ${STORE_NAME}`,
+    title: SITE_NAME,
     description: `Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries from ${from}, with instant QR code delivery and local network data.`,
     path: "/",
     absoluteTitle: true,
@@ -28,7 +28,7 @@ const siteJsonLd = [
     logo: `${SITE_URL}/icon.png`,
     ...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {}),
   },
-  { "@context": "https://schema.org", "@type": "WebSite", name: STORE_NAME, url: SITE_URL },
+  { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
 ];
 
 /** Rebuild this page from the catalog at most once an hour. */

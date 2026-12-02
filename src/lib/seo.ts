@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { STORE_NAME } from "./config";
+import { SITE_NAME, STORE_NAME } from "./config";
 
 /** Public site address, used for canonical URLs, the sitemap and social previews. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://esim.alltripsconsidered.com").replace(/\/$/, "");
@@ -32,13 +32,13 @@ export function pageMeta({
   title: string;
   description: string;
   path: string;
-  /** Use the title as-is instead of appending the store name. */
+  /** Use the title as-is instead of appending the site name. */
   absoluteTitle?: boolean;
 }): Metadata {
   // Search results show about 60 characters of a title. Add the store name only
   // when it still fits; otherwise the useful part would be cut off. The store
   // name is shown above each result anyway.
-  const branded = `${title} · ${STORE_NAME}`;
+  const branded = `${title} · ${SITE_NAME}`;
   const fullTitle = absoluteTitle || branded.length > MAX_TITLE ? title : branded;
   return {
     title: { absolute: fullTitle },
@@ -46,7 +46,7 @@ export function pageMeta({
     alternates: { canonical: path },
     openGraph: {
       type: "website",
-      siteName: STORE_NAME,
+      siteName: SITE_NAME,
       locale: "en_US",
       url: path,
       title: fullTitle,
