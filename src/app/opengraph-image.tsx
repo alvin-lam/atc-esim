@@ -32,8 +32,11 @@ export default async function Image() {
           <div style={{ fontSize: 40, fontWeight: 700 }}>{STORE_NAME}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}>
-            Arrive connected. Skip the roaming bill.
+          <div
+            style={{ display: "flex", flexDirection: "column", fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2 }}
+          >
+            <div>Arrive connected.</div>
+            <div>Skip the roaming bill.</div>
           </div>
           <div style={{ fontSize: 34, color: "#5d6470" }}>
             Travel eSIMs for 170+ countries · Instant QR code delivery
