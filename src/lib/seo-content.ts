@@ -20,7 +20,8 @@ export type PageSeo = {
 
 const BRAND = { "@type": "Brand", name: STORE_NAME };
 const IN_STOCK = "https://schema.org/InStock";
-// Matches the refund policy: all sales are final once an eSIM is activated.
+// The closest fit to the refund policy: no refunds once an eSIM is installed or
+// activated, and a 20% restocking fee on refunds before that.
 const RETURN_POLICY = {
   "@type": "MerchantReturnPolicy",
   applicableCountry: "US",

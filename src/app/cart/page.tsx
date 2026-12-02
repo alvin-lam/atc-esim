@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCart, type CartPlan } from "@/components/cart";
-import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
+import {
+  flagEmoji,
+  formatData,
+  formatDays,
+  formatPrice,
+  IP_ROUTE_LABEL,
+} from "@/lib/format";
 import { MAX_QTY_PER_LINE } from "@/lib/config";
 
 export default function CartPage() {
@@ -27,7 +33,9 @@ export default function CartPage() {
       .then((data: { plans?: Record<string, CartPlan> } | null) => {
         if (!data?.plans) return;
         refresh(data.plans);
-        setUnavailable(lines.map((l) => l.plan.code).filter((code) => !data.plans![code]));
+        setUnavailable(
+          lines.map((l) => l.plan.code).filter((code) => !data.plans![code]),
+        );
       })
       .catch(() => {
         /* keep the saved prices; checkout re-prices on the server anyway */
@@ -47,11 +55,19 @@ export default function CartPage() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: lines.map((l) => ({ code: l.plan.code, quantity: l.quantity })) }),
+        body: JSON.stringify({
+          items: lines.map((l) => ({
+            code: l.plan.code,
+            quantity: l.quantity,
+          })),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.unavailable)) setUnavailable(data.unavailable);
-      if (!res.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
+      if (!res.ok || !data.url)
+        throw new Error(
+          data.error || "Something went wrong. Please try again.",
+        );
       window.location.href = data.url;
     } catch (e) {
       setError((e as Error).message);
@@ -59,14 +75,24 @@ export default function CartPage() {
     }
   }
 
-  if (!ready) return <div className="mx-auto max-w-3xl px-4 pt-12 text-muted sm:px-6">Loading your cart…</div>;
+  if (!ready)
+    return (
+      <div className="mx-auto max-w-3xl px-4 pt-12 text-muted sm:px-6">
+        Loading your cart…
+      </div>
+    );
 
   if (lines.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 pt-16 text-center sm:px-6">
-        <h1 className="text-3xl font-semibold tracking-tight">Your cart is empty</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Your cart is empty
+        </h1>
         <p className="mt-2 text-muted">Find a plan for your next trip.</p>
-        <Link href="/" className="mt-6 inline-block rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover">
+        <Link
+          href="/"
+          className="mt-6 inline-block rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover"
+        >
           Browse destinations
         </Link>
       </div>
@@ -79,18 +105,29 @@ export default function CartPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
         <ul className="h-fit divide-y divide-line rounded-2xl border border-line bg-card">
           {lines.map(({ plan, quantity }) => (
-            <li key={plan.code} className="flex flex-wrap items-center gap-4 p-5">
-              <span className="flag text-3xl">{plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}</span>
+            <li
+              key={plan.code}
+              className="flex flex-wrap items-center gap-4 p-5"
+            >
+              <span className="flag text-3xl">
+                {plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}
+              </span>
               <div className="min-w-0 flex-1">
-                <Link href={`/plan/${plan.code}`} className="font-medium hover:underline">
+                <Link
+                  href={`/plan/${plan.code}`}
+                  className="font-medium hover:underline"
+                >
                   {plan.coverageName}
                 </Link>
                 <p className="text-sm text-muted">
-                  {formatData(plan.dataMb, plan.daily)} · {formatDays(plan.days)}
+                  {formatData(plan.dataMb, plan.daily)} ·{" "}
+                  {formatDays(plan.days)}
                   {plan.ipRoute && ` · ${IP_ROUTE_LABEL[plan.ipRoute]}`}
                 </p>
                 {unavailable.includes(plan.code) && (
-                  <p className="mt-1 text-sm font-medium text-danger">No longer available. Remove it to check out.</p>
+                  <p className="mt-1 text-sm font-medium text-danger">
+                    No longer available. Remove it to check out.
+                  </p>
                 )}
               </div>
               <div className="flex items-center rounded-lg border border-line">
@@ -114,8 +151,14 @@ export default function CartPage() {
                   +
                 </button>
               </div>
-              <p className="w-20 text-right font-medium tabular-nums">{formatPrice(plan.priceCents * quantity, plan.currency)}</p>
-              <button type="button" onClick={() => remove(plan.code)} className="text-sm text-muted hover:text-danger">
+              <p className="w-20 text-right font-medium tabular-nums">
+                {formatPrice(plan.priceCents * quantity, plan.currency)}
+              </p>
+              <button
+                type="button"
+                onClick={() => remove(plan.code)}
+                className="text-sm text-muted hover:text-danger"
+              >
                 Remove
               </button>
             </li>
@@ -127,7 +170,9 @@ export default function CartPage() {
             <span>Total</span>
             <span className="tabular-nums">{formatPrice(subtotalCents)}</span>
           </div>
-          <p className="mt-1 text-sm text-muted">One eSIM per quantity. Taxes included where applicable.</p>
+          <p className="mt-1 text-sm text-muted">
+            One eSIM per quantity. Taxes included where applicable.
+          </p>
           <button
             type="button"
             onClick={checkout}
@@ -137,37 +182,58 @@ export default function CartPage() {
             {busy ? "Redirecting to payment…" : "Checkout"}
           </button>
           {blocked && !error && (
-            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">
-              Remove the plans marked &quot;No longer available&quot; to check out.
+            <p
+              role="alert"
+              className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger"
+            >
+              Remove the plans marked &quot;No longer available&quot; to check
+              out.
             </p>
           )}
           {error && (
-            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger">
+            <p
+              role="alert"
+              className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-danger"
+            >
               {error}
             </p>
           )}
           <p className="mt-4 text-xs text-muted">
             Secure payment by Stripe. Check that your phone is unlocked and{" "}
-            <Link href="/compatibility" className="underline underline-offset-2 hover:text-ink">
+            <Link
+              href="/compatibility"
+              className="underline underline-offset-2 hover:text-ink"
+            >
               supports eSIM
             </Link>{" "}
             before you buy.
           </p>
           <p className="mt-2 text-xs text-muted">
-            <strong className="font-medium text-ink">All sales are final.</strong> No refunds or exchanges once an
-            eSIM has been activated.{" "}
-            <Link href="/faq#refunds" className="underline underline-offset-2 hover:text-ink">
+            <strong className="font-medium text-ink">
+              No refunds once an eSIM is installed or activated.
+            </strong>{" "}
+            Earlier refunds carry a 20% restocking fee.{" "}
+            <Link
+              href="/faq#refunds"
+              className="underline underline-offset-2 hover:text-ink"
+            >
               Refund Policy
             </Link>
           </p>
           <p className="mt-2 text-xs text-muted">
             By checking out, you agree to our{" "}
-            <Link href="/terms" className="underline underline-offset-2 hover:text-ink">
-              terms of service
+            <Link
+              href="/terms"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
-              privacy policy
+            <Link
+              href="/privacy"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              Privacy
             </Link>
             .
           </p>

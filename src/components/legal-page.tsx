@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Shared layout for the privacy policy and terms of service. */
+/** Shared layout for the Privacy and Terms pages. */
 export function LegalPage({
   title,
   effective,

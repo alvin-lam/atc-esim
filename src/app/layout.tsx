@@ -97,10 +97,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   Refund Policy
                 </Link>
                 <Link href="/terms" className="hover:text-ink">
-                  Terms of Service
+                  Terms
                 </Link>
                 <Link href="/privacy" className="hover:text-ink">
-                  Privacy Policy
+                  Privacy
                 </Link>
               </div>
             </div>

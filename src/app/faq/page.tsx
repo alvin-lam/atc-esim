@@ -111,7 +111,8 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "refunds",
         q: "What is your refund policy?",
         a: [
-          "All sales are final. We do not offer refunds or exchanges once an eSIM has been activated.",
+          "No refunds or exchanges once an eSIM has been installed or activated on any device.",
+          "If you ask for a refund before your eSIM has been installed or activated, we refund your payment minus a 20% restocking fee. Contact us with your order number to request one.",
           "Please check that your phone is unlocked and supports eSIM, and that the plan covers your destination, before you buy.",
         ],
       },
@@ -119,7 +120,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "not-issued",
         q: "What if my eSIM can't be issued?",
         a: [
-          "If we can't issue your eSIM after you pay, we refund your payment in full automatically, and the confirmation page shows the status of your refund.",
+          "If we can't issue your eSIM after you pay, we refund your payment in full automatically, with no restocking fee, and the confirmation page shows the status of your refund.",
         ],
       },
       {
@@ -157,8 +158,10 @@ export default function FaqPage() {
       </p>
 
       <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-        <strong className="font-semibold">All sales are final.</strong> No
-        refunds or exchanges once an eSIM has been activated.{" "}
+        <strong className="font-semibold">
+          No refunds once an eSIM is installed or activated.
+        </strong>{" "}
+        Earlier refunds carry a 20% restocking fee.{" "}
         <a href="#refunds" className="underline underline-offset-2">
           Read the refund policy
         </a>

@@ -15,7 +15,7 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 - **Checkout:** Stripe Checkout charges the customer the ROAM retail price. Checkout pages expire after 30 minutes, and the ROAM balance needed by checkouts still open is held back, so several shoppers at once can't add up to more than the balance.
 - **Fulfillment:** after payment, the server places the ROAM order and shows the QR code, an "Install on iPhone/Android" link, and the manual SM-DP+ details.
 - **Find My eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with. Both must match; answers take the same time either way, and attempts are rate limited.
-- **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact Us page, and Terms of Service and Privacy Policy pages. Footer links and page names use title case (Install Guide, Find My eSIM, Contact Us, Refund Policy, Terms of Service, Privacy Policy).
+- **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact Us page, and Terms and Privacy pages. Footer links and page names use title case (Install Guide, Find My eSIM, Contact Us, Refund Policy, Terms, Privacy).
 
 ## How an order flows
 

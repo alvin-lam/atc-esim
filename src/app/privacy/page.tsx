@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Privacy Policy",
+  title: "Privacy",
   description: `How ${LEGAL.business} collects, uses and protects your information when you browse and buy travel eSIMs.`,
   path: "/privacy",
 });
@@ -13,7 +13,8 @@ export const metadata: Metadata = pageMeta({
 function Contact() {
   return LEGAL.contactEmail ? (
     <>
-      email us at <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>
+      email us at{" "}
+      <a href={`mailto:${LEGAL.contactEmail}`}>{LEGAL.contactEmail}</a>
     </>
   ) : (
     <>contact us using the details on our website</>
@@ -23,13 +24,14 @@ function Contact() {
 export default function PrivacyPage() {
   return (
     <LegalPage
-      title="Privacy Policy"
+      title="Privacy"
       effective={LEGAL.effective}
       intro={
         <p>
-          This policy explains what information {LEGAL.business} (&quot;we&quot;, &quot;us&quot;) collects when you
-          visit {LEGAL.site} and buy a travel eSIM, how we use it, and the choices you have. We collect only what we
-          need to sell you an eSIM and deliver it.
+          This policy explains what information {LEGAL.business}{" "}
+          (&quot;we&quot;, &quot;us&quot;) collects when you visit {LEGAL.site}{" "}
+          and buy a travel eSIM, how we use it, and the choices you have. We
+          collect only what we need to sell you an eSIM and deliver it.
         </p>
       }
       sections={[
@@ -39,23 +41,28 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>
-                <strong>When you browse.</strong> We don&apos;t require an account. The plans in your cart are stored
-                in your own browser (local storage) and are not sent to us until you check out. Our hosting provider
-                automatically records technical information such as your IP address, browser type and the pages
-                requested, which we use to run and secure the site.
+                <strong>When you browse.</strong> We don&apos;t require an
+                account. The plans in your cart are stored in your own browser
+                (local storage) and are not sent to us until you check out. Our
+                hosting provider automatically records technical information
+                such as your IP address, browser type and the pages requested,
+                which we use to run and secure the site.
               </p>
               <p>
-                <strong>When you buy.</strong> Payment is handled by Stripe on its secure checkout page. Stripe collects
-                your name, email address, billing address and payment details. We receive your name, email address,
-                billing address and order details from Stripe. We never see or store your full card number.
+                <strong>When you buy.</strong> Payment is handled by Stripe on
+                its secure checkout page. Stripe collects your email address and
+                payment details, and may also ask for your name and billing
+                address. We receive these details and your order details from
+                Stripe. We never see or store your full card number.
               </p>
               <p>
-                <strong>Your eSIM.</strong> When you order, our network partner issues your eSIM. Its details, such as
-                the ICCID and activation code, are linked to your order so we can show you your QR code.
+                <strong>Your eSIM.</strong> When you order, our network partner
+                issues your eSIM. Its details, such as the ICCID and activation
+                code, are linked to your order so we can show you your QR code.
               </p>
               <p>
-                <strong>When you contact us.</strong> If you email us, we keep your message and our reply so we can
-                help you.
+                <strong>When you contact us.</strong> If you email us, we keep
+                your message and our reply so we can help you.
               </p>
             </>
           ),
@@ -75,7 +82,9 @@ export default function PrivacyPage() {
                 <li>meet our legal, tax and accounting obligations.</li>
               </ul>
               <p>
-                We do not sell your personal information, and we do not send you marketing emails. Any email we send you is about your order.
+                We do not sell your personal information, and we do not send you
+                marketing emails. The only automatic email you receive is your
+                payment receipt from Stripe.
               </p>
             </>
           ),
@@ -85,26 +94,35 @@ export default function PrivacyPage() {
           heading: "Who we share it with",
           body: (
             <>
-              <p>We share information only with the service providers we need to run the store:</p>
+              <p>
+                We share information only with the service providers we need to
+                run the store:
+              </p>
               <ul>
                 <li>
-                  <strong>Stripe</strong> processes payments and collects your payment details under{" "}
-                  <a href="https://stripe.com/privacy" rel="noopener noreferrer" target="_blank">
+                  <strong>Stripe</strong> processes payments and collects your
+                  payment details under{" "}
+                  <a
+                    href="https://stripe.com/privacy"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
                     Stripe&apos;s privacy policy
                   </a>
                   .
                 </li>
                 <li>
-                  <strong>Our eSIM network partner</strong> receives the plans and quantities you ordered so it can
-                  issue your eSIM. We do not send it your name, email address or payment details.
+                  <strong>Our eSIM network partner</strong> receives the plans
+                  and quantities you ordered so it can issue your eSIM. We do
+                  not send it your name, email address or payment details.
                 </li>
                 <li>
                   <strong>Vercel</strong> hosts the website.
                 </li>
               </ul>
               <p>
-                We may also disclose information if the law requires it, or to protect our rights, our customers or
-                others from fraud or harm.
+                We may also disclose information if the law requires it, or to
+                protect our rights, our customers or others from fraud or harm.
               </p>
             </>
           ),
@@ -114,9 +132,10 @@ export default function PrivacyPage() {
           heading: "Cookies and similar technologies",
           body: (
             <p>
-              We do not use advertising or analytics cookies. Your cart is kept in your browser&apos;s local storage,
-              which you can clear at any time in your browser settings. Stripe&apos;s checkout page uses its own cookies
-              to process payments and prevent fraud.
+              We do not use advertising or analytics cookies. Your cart is kept
+              in your browser&apos;s local storage, which you can clear at any
+              time in your browser settings. Stripe&apos;s checkout page uses
+              its own cookies to process payments and prevent fraud.
             </p>
           ),
         },
@@ -125,8 +144,9 @@ export default function PrivacyPage() {
           heading: "How long we keep it",
           body: (
             <p>
-              We keep order information for as long as needed to provide your eSIM and support, and to meet legal,
-              tax and accounting requirements. We then delete it or make it anonymous.
+              We keep order information for as long as needed to provide your
+              eSIM and support, and to meet legal, tax and accounting
+              requirements. We then delete it or make it anonymous.
             </p>
           ),
         },
@@ -135,11 +155,13 @@ export default function PrivacyPage() {
           heading: "Security",
           body: (
             <p>
-              Our website uses encrypted connections (HTTPS), and payments are handled by Stripe, a certified payment
-              processor. Your order page can be opened only with the unique link from your checkout, or with your order
-              number together with the email you paid with. Treat these and your QR code like a password: anyone who has
-              them can install your eSIM. No method of
-              transmission or storage is completely secure, but we work to protect your information.
+              Our website uses encrypted connections (HTTPS), and payments are
+              handled by Stripe, a certified payment processor. Your order page
+              can be opened only with the unique link from your checkout, or
+              with your order number together with the email you paid with.
+              Treat these and your QR code like a password: anyone who has them
+              can install your eSIM. No method of transmission or storage is
+              completely secure, but we work to protect your information.
             </p>
           ),
         },
@@ -149,19 +171,24 @@ export default function PrivacyPage() {
           body: (
             <>
               <p>
-                Depending on where you live, you may have the right to ask for access to the personal information we
-                hold about you, to correct it, or to delete it. To make a request, <Contact />. We will respond within
-                the time required by law. We may need to keep some information, such as records of your purchase, to
-                meet legal obligations.
+                Depending on where you live, you may have the right to ask for
+                access to the personal information we hold about you, to correct
+                it, or to delete it. To make a request, <Contact />. We will
+                respond within the time required by law. We may need to keep
+                some information, such as records of your purchase, to meet
+                legal obligations.
               </p>
               <p>
-                <strong>California residents.</strong> We do not sell personal information or share it for
-                cross-context behavioral advertising.
+                <strong>California residents.</strong> We do not sell personal
+                information or share it for cross-context behavioral
+                advertising.
               </p>
               <p>
-                <strong>Visitors from the EU and UK.</strong> We process your information to perform our contract with
-                you (selling and delivering your eSIM), to meet legal obligations, and for our legitimate interest in
-                preventing fraud. You may also lodge a complaint with your local data protection authority.
+                <strong>Visitors from the EU and UK.</strong> We process your
+                information to perform our contract with you (selling and
+                delivering your eSIM), to meet legal obligations, and for our
+                legitimate interest in preventing fraud. You may also lodge a
+                complaint with your local data protection authority.
               </p>
             </>
           ),
@@ -171,9 +198,10 @@ export default function PrivacyPage() {
           heading: "International transfers",
           body: (
             <p>
-              We are based in the United States, and our service providers may process information in the United
-              States and other countries. By using the site, you understand that your information may be processed
-              outside your country.
+              We are based in the United States, and our service providers may
+              process information in the United States and other countries. By
+              using the site, you understand that your information may be
+              processed outside your country.
             </p>
           ),
         },
@@ -182,8 +210,10 @@ export default function PrivacyPage() {
           heading: "Children",
           body: (
             <p>
-              Our store is not directed to children under 16, and we do not knowingly collect information from them.
-              If you believe a child has given us personal information, <Contact /> and we will delete it.
+              Our store is not directed to children under 16, and we do not
+              knowingly collect information from them. If you believe a child
+              has given us personal information, <Contact /> and we will delete
+              it.
             </p>
           ),
         },
@@ -192,8 +222,9 @@ export default function PrivacyPage() {
           heading: "Changes to this policy",
           body: (
             <p>
-              We may update this policy from time to time. We will post the new version on this page with a new
-              effective date. Please also see our <Link href="/terms">terms of service</Link>.
+              We may update this policy from time to time. We will post the new
+              version on this page with a new effective date. Please also see
+              our <Link href="/terms">Terms</Link>.
             </p>
           ),
         },
