@@ -80,8 +80,8 @@ export default function TermsPage() {
           heading: "Delivery of your eSIM",
           body: (
             <p>
-              After payment, your eSIM&apos;s QR code and installation details appear on your order confirmation page
-              and are emailed to the address you gave at checkout. Keep them private: anyone with your QR code can
+              After payment, your eSIM&apos;s QR code and installation details appear on your order confirmation page.
+              Bookmark that page, because it is your copy of the QR code. Keep it private: anyone with your QR code can
               install your eSIM, and we are not responsible for an eSIM installed by someone you shared it with.
             </p>
           ),

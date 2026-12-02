@@ -51,7 +51,7 @@ export default function PrivacyPage() {
               </p>
               <p>
                 <strong>Your eSIM.</strong> When you order, our network partner issues your eSIM. Its details, such as
-                the ICCID and activation code, are linked to your order so we can show and email you your QR code.
+                the ICCID and activation code, are linked to your order so we can show you your QR code.
               </p>
               <p>
                 <strong>When you contact us.</strong> If you email us, we keep your message and our reply so we can
@@ -68,15 +68,14 @@ export default function PrivacyPage() {
               <p>We use your information to:</p>
               <ul>
                 <li>process your payment and place your eSIM order;</li>
-                <li>show your QR code on your order page and email it to you;</li>
+                <li>show your QR code on your order confirmation page;</li>
                 <li>answer your questions and provide support;</li>
                 <li>issue refunds where our terms provide for them;</li>
                 <li>prevent fraud and keep the site secure; and</li>
                 <li>meet our legal, tax and accounting obligations.</li>
               </ul>
               <p>
-                We do not sell your personal information, and we do not send you marketing emails. The only emails we
-                send are about your order.
+                We do not sell your personal information, and we do not send you marketing emails. Any email we send you is about your order.
               </p>
             </>
           ),
@@ -98,9 +97,6 @@ export default function PrivacyPage() {
                 <li>
                   <strong>Our eSIM network partner</strong> receives the plans and quantities you ordered so it can
                   issue your eSIM. We do not send it your name, email address or payment details.
-                </li>
-                <li>
-                  <strong>Resend</strong> delivers the email containing your QR code.
                 </li>
                 <li>
                   <strong>Vercel</strong> hosts the website.
