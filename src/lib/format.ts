@@ -4,7 +4,26 @@
  * "(nonhkip)" that uses a local IP address.
  */
 export type IpRoute = "hk" | "local";
-export const IP_ROUTE_LABEL: Record<IpRoute, string> = { hk: "Hong Kong IP", local: "Local IP" };
+export const IP_ROUTE_LABEL: Record<IpRoute, string> = {
+  hk: "Hong Kong IP",
+  local: "Local IP",
+};
+
+/**
+ * Places that ROAM covers as one area but the store lists separately, such as
+ * the five islands of the former Netherlands Antilles. Each island has its own
+ * page; lists and counts show the group once.
+ */
+export const AREA_GROUPS: Record<string, string> = {
+  AN: "Bonaire, Curaçao, Saba, Sint Eustatius & Sint Maarten",
+};
+
+/** Number of areas a plan covers, counting a group of islands once. */
+export function countAreas(
+  countries: { code: string; group?: string }[],
+): number {
+  return new Set(countries.map((c) => c.group ?? c.code)).size;
+}
 
 export function formatPrice(cents: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
@@ -17,7 +36,8 @@ export function formatPrice(cents: number, currency = "USD"): string {
 }
 
 export function formatData(mb: number, daily = false): string {
-  const label = mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+  const label =
+    mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
   return daily ? `${label}/day` : label;
 }
 
@@ -29,8 +49,11 @@ export function formatDays(days: number): string {
 export function flagEmoji(code: string): string {
   // Subdivision codes such as "BQ-BO" (Bonaire) use their country's flag.
   const cc = code.toUpperCase().slice(0, 2);
-  if (!/^[A-Z]{2}$/.test(cc) || (code.length > 2 && code[2] !== "-")) return "🌐";
-  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  if (!/^[A-Z]{2}$/.test(cc) || (code.length > 2 && code[2] !== "-"))
+    return "🌐";
+  return String.fromCodePoint(
+    ...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65),
+  );
 }
 
 export function slugify(s: string): string {

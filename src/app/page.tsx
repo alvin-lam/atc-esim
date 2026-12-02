@@ -55,7 +55,8 @@ export default async function Home() {
       href: `/country/${d.code.toLowerCase()}`,
       label: d.name,
       code: d.code,
-      code3: countries.alpha2ToAlpha3(d.code),
+      // "BQ-BO" (Bonaire) and similar use their country's codes: BQ / BES.
+      code3: countries.alpha2ToAlpha3(d.code.slice(0, 2)),
       fromCents: d.fromCents,
     })),
     ...regions.map((r) => ({
