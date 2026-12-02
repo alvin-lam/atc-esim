@@ -11,8 +11,9 @@ const GUIDES: Record<"iPhone" | "Android", Stage[]> = {
       when: "Before you leave, on Wi-Fi",
       steps: [
         "Open your order page on another screen to show the QR code.",
-        "On your iPhone, go to Settings > Cellular > Add eSIM.",
-        "Tap Use QR Code and scan it. On the same iPhone? Tap Install on iPhone on your order page instead.",
+        "On your iPhone, open the Camera app and point it at the QR code. When Cellular Plan Detected appears, tap it.",
+        "Tap Continue, then tap Add Cellular Plan. On the same iPhone? Tap Install on iPhone on your order page instead.",
+        "No camera? Go to Settings > Cellular > Add Cellular Plan > Enter Details Manually, and type the SM-DP+ address and activation code from your order page.",
         'Name the new line "Travel".',
         "Keep your main line as the default for calls and texts.",
       ],
@@ -34,8 +35,9 @@ const GUIDES: Record<"iPhone" | "Android", Stage[]> = {
       when: "Before you leave, on Wi-Fi",
       steps: [
         "Open your order page on another screen to show the QR code.",
-        "Samsung: Settings > Connections > SIM manager > Add eSIM. Pixel: Settings > Network & internet > SIMs > Add SIM.",
+        "Samsung: Settings > Connections > SIM manager > Add eSIM > Scan QR code. Pixel: Settings > Network & internet > SIMs > Add SIM > Set up an eSIM.",
         "Scan the QR code. On the same phone? Tap Install on Android on your order page instead.",
+        "No camera? On Samsung, tap Scan QR code > Enter activation code. On Pixel, follow the prompts to enter the code by hand. Both codes are on your order page.",
         'Rename the new SIM to "Travel" so it\'s easy to find.',
       ],
     },
@@ -113,6 +115,26 @@ export function InstallGuide() {
             </div>
           ))}
         </dl>
+        <p className="mt-4 text-xs text-muted">
+          Menu names can differ slightly by phone and software version. Steps follow{" "}
+          <a href="https://support.apple.com/en-us/118669" target="_blank" rel="noopener" className="text-brand underline underline-offset-2">
+            Apple
+          </a>
+          ,{" "}
+          <a href="https://support.google.com/pixelphone/answer/9449293" target="_blank" rel="noopener" className="text-brand underline underline-offset-2">
+            Google
+          </a>{" "}
+          and{" "}
+          <a
+            href="https://www.samsung.com/uk/support/mobile-devices/galaxy-esim-and-supported-network-carriers/"
+            target="_blank"
+            rel="noopener"
+            className="text-brand underline underline-offset-2"
+          >
+            Samsung
+          </a>{" "}
+          help pages.
+        </p>
       </section>
     </>
   );

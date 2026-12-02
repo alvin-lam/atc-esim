@@ -62,9 +62,13 @@ function search(entries: SearchEntry[], term: string): Match[] {
     const label = norm(entry.label);
     const aliases = entry.code ? (ALIASES[entry.code] ?? []) : [];
     let m: Match | null = null;
-    if (label.startsWith(t)) m = { entry, score: 0 };
-    else if ((entry.code && norm(entry.code) === t) || (entry.code3 && norm(entry.code3) === t))
-      m = { entry, score: 1, via: `Country code ${term.trim().toUpperCase()}` };
+    // An exact country code ("DE", "JPN") or an exact alias ("uk", "usa") is the
+    // clearest signal, so it ranks above names that merely start with the term.
+    if ((entry.code && norm(entry.code) === t) || (entry.code3 && norm(entry.code3) === t))
+      m = { entry, score: -2, via: `Country code ${term.trim().toUpperCase()}` };
+    else if (label === t) m = { entry, score: -2 };
+    else if (aliases.some((a) => norm(a) === t)) m = { entry, score: -1, via: aliases.find((a) => norm(a) === t) };
+    else if (label.startsWith(t)) m = { entry, score: 0 };
     else {
       const alias = aliases.find((a) => norm(a).startsWith(t));
       if (alias) m = { entry, score: 1, via: alias };

@@ -2,7 +2,9 @@ export function formatPrice(cents: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    // Always two decimals ("$2.00", "$2.10") so prices line up and read the same everywhere.
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(cents / 100);
 }
 

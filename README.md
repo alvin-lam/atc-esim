@@ -5,10 +5,13 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 ## What it does
 
 - **Catalog:** about 880 plans across 170+ countries and 20 multi-country regions, loaded from the ROAM API and cached for an hour.
-- **Browse:** home page search, popular destinations, an A to Z country list, country and region pages with duration filters, and plan detail pages.
+- **Browse:** home page search (by name, alias, or 2- and 3-letter country code), popular destinations, an A to Z country list, country and region pages with duration filters, and plan detail pages.
+- **Coverage maps:** each region page has a zoomable map of covered countries. A detailed version loads only when a visitor zooms in.
 - **Cart:** stored in the browser. Prices are always re-checked on the server at checkout.
 - **Checkout:** Stripe Checkout charges the customer the ROAM retail price.
 - **Fulfillment:** after payment, the server places the ROAM order and shows the QR code, an "Install on iPhone/Android" link, and the manual SM-DP+ details.
+- **Find my eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with.
+- **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact page, and Terms and Privacy pages.
 
 ## How an order flows
 
@@ -36,9 +39,10 @@ npm run dev
 | `ROAM_API_BASE_URL` | Defaults to `https://partner.weroam.xyz/api`. |
 | `STRIPE_SECRET_KEY` | Stripe secret key (`sk_test_…` while testing). |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for the webhook below. |
-| `NEXT_PUBLIC_SITE_URL` | Public URL used for Stripe redirects. |
-| `NEXT_PUBLIC_STORE_NAME` | Store name shown in the header. Defaults to "All Trips Considered eSIM". |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown on failure screens and in the footer. |
+| `NEXT_PUBLIC_SITE_URL` | Public URL, no trailing slash. Used for Stripe redirects, canonical URLs, the sitemap and social previews. Defaults to `https://esim.alltripsconsidered.com`. |
+| `NEXT_PUBLIC_STORE_NAME` | Store name shown in the header, as "All Trips Considered" with "eSIM" on a second line. Defaults to "All Trips Considered eSIM". |
+| `NEXT_PUBLIC_SITE_NAME` | Name used in page titles, browser tabs and search results. Defaults to "eSIM by All Trips Considered". |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Support address used by the Contact page's email button, failure screens, the FAQ, Terms and Privacy. It is not shown in the footer. Defaults to `esim@alltripsconsidered.com`. |
 
 ### Stripe webhook
 

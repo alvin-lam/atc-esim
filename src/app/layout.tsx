@@ -37,8 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10 shrink-0" />
                 {/* Two lines: the business name, then "eSIM". */}
-                <span className="min-w-0">
-                  <span className="block">{STORE_NAME.replace(/\s*eSIM$/i, "")}</span>
+                {/* The name stays on one line; it steps down a size on the narrowest phones to fit. */}
+                <span className="min-w-0 max-[389px]:text-[15px]">
+                  <span className="block whitespace-nowrap">{STORE_NAME.replace(/\s*eSIM$/i, "")}</span>
                   {/eSIM$/i.test(STORE_NAME) && <span className="block">eSIM</span>}
                 </span>
               </Link>
