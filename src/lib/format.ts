@@ -27,8 +27,10 @@ export function formatDays(days: number): string {
 
 /** Emoji flag from an ISO 3166-1 alpha-2 code. */
 export function flagEmoji(code: string): string {
-  if (!/^[A-Z]{2}$/.test(code)) return "🌐";
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  // Subdivision codes such as "BQ-BO" (Bonaire) use their country's flag.
+  const cc = code.toUpperCase().slice(0, 2);
+  if (!/^[A-Z]{2}$/.test(cc) || (code.length > 2 && code[2] !== "-")) return "🌐";
+  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
 export function slugify(s: string): string {

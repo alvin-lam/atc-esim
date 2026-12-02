@@ -80,7 +80,9 @@ Object.assign(POINTS, {
   GP: [-61.58, 16.25], // Guadeloupe
   MQ: [-61.02, 14.64], // Martinique
   RE: [55.53, -21.12], // Réunion
-  AN: [-68.99, 12.17], // Netherlands Antilles (Curaçao)
+  "BQ-BO": [-68.26, 12.18], // Bonaire
+  "BQ-SA": [-63.24, 17.63], // Saba
+  "BQ-SE": [-62.97, 17.49], // Sint Eustatius
 });
 
 // The world layout never changes, so it is computed once.

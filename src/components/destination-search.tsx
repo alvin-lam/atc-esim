@@ -43,6 +43,11 @@ const ALIASES: Record<string, string[]> = {
   VN: ["viet nam", "hanoi", "ho chi minh"],
   AU: ["sydney", "melbourne"],
   SG: ["singapore"],
+  CW: ["curacao", "netherlands antilles", "antilles", "willemstad"],
+  SX: ["st maarten", "saint martin", "st martin"],
+  "BQ-BO": ["bonaire", "caribbean netherlands"],
+  "BQ-SA": ["caribbean netherlands"],
+  "BQ-SE": ["st eustatius", "statia", "caribbean netherlands"],
 };
 
 const MAX_RESULTS = 8;
