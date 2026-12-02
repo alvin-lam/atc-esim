@@ -21,7 +21,7 @@ const START: View = { scale: 1, x: 0, y: 0 };
 type Tip = { x: number; y: number; w: number; name: string; status: string };
 const STATUS_LABEL: Record<string, string> = {
   c: "Covered",
-  s: "Covered · small country or territory",
+  s: "Covered",
   n: "Not covered",
 };
 const STATUS_DOT: Record<string, string> = {

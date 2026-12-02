@@ -43,15 +43,12 @@ export function CoverageMap({
         alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}
       />
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+        {/* Small covered places use a second colour; both count as covered. */}
         <span className="flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-sm bg-brand" /> Covered
+          <span aria-hidden className="size-3 rounded-sm bg-brand" />
+          {smallShown && <span aria-hidden className="-ml-1 size-3 rounded-sm bg-accent" />}
+          Covered
         </span>
-        {smallShown && (
-          <span className="flex items-center gap-2">
-            <span aria-hidden className="size-3 rounded-sm bg-accent" /> Small
-            countries and territories
-          </span>
-        )}
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
         </span>
