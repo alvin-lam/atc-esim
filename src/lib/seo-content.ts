@@ -24,6 +24,9 @@ const RETURN_POLICY = {
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
+/** "1 data plan", "8 data plans". */
+const plans_ = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 /** First title that fits in a search result (about 60 characters), else the shortest. */
 function fitTitle(...candidates: string[]): string {
   return candidates.find((t) => t.length <= 60) ?? candidates[candidates.length - 1];
@@ -64,8 +67,8 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   const ops = carriers(local);
   const description = local.length
-    ? `Buy a ${name} travel eSIM from ${from}. ${local.length} data plans on ${ops.length ? ops.join(", ") : "local networks"}. Instant QR code delivery, no roaming fees.`
-    : `Travel eSIM for ${name} from ${from}. ${regional.length} multi-country data plans that work in ${name}. Instant QR code delivery, no roaming fees.`;
+    ? `Buy a ${name} travel eSIM from ${from}. ${plans_(local.length, "data plan")} on ${ops.length ? ops.join(", ") : "local networks"}. Instant QR code delivery, no roaming fees.`
+    : `Travel eSIM for ${name} from ${from}. ${plans_(regional.length, "multi-country data plan")} that work in ${name}. Instant QR code delivery, no roaming fees.`;
 
   return {
     title: fitTitle(`${name} eSIM: data plans from ${from}`, `${name} eSIM from ${from}`, `${name} eSIM`),
@@ -87,7 +90,7 @@ export async function regionSeo(slug: string): Promise<PageSeo | null> {
 
   const path = `/region/${slug}`;
   const from = formatPrice(region.fromCents);
-  const description = `One ${region.name} eSIM for ${region.countryCount} countries, from ${from}. ${plans.length} data plans with instant QR code delivery and no roaming fees.`;
+  const description = `One ${region.name} eSIM for ${region.countryCount} countries, from ${from}. ${plans_(plans.length, "data plan")} with instant QR code delivery and no roaming fees.`;
 
   return {
     title: fitTitle(
