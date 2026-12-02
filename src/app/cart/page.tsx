@@ -108,7 +108,11 @@ export default function CartPage() {
             </p>
           )}
           <p className="mt-4 text-xs text-muted">
-            Secure payment by Stripe. Check that your phone is unlocked and supports eSIM before you buy.
+            Secure payment by Stripe. Check that your phone is unlocked and{" "}
+            <Link href="/compatibility" className="underline underline-offset-2 hover:text-ink">
+              supports eSIM
+            </Link>{" "}
+            before you buy.
           </p>
           <p className="mt-2 text-xs text-muted">
             <strong className="font-medium text-ink">All sales are final.</strong> No refunds or exchanges once an

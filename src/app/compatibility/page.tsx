@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeviceChecker } from "./device-checker";
-import { MockupBanner } from "@/components/mockup-banner";
+import { pageMeta } from "@/lib/seo";
 
-// Mockup: kept out of search results until it's reviewed and published.
-export const metadata: Metadata = { title: "Does my phone support eSIM?", robots: { index: false, follow: false } };
+export const metadata: Metadata = pageMeta({
+  title: "Does my phone support eSIM? Compatibility check",
+  description:
+    "Check whether your iPhone, Pixel, Samsung or other phone supports eSIM and is unlocked before you buy a travel eSIM.",
+  path: "/compatibility",
+});
 
 const checks = [
   {
@@ -28,7 +32,6 @@ const checks = [
 export default function CompatibilityPage() {
   return (
     <>
-      <MockupBanner note="Device list is sample data. Verify it before publishing. This page isn't linked or indexed yet." />
       <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Does my phone support eSIM?</h1>
         <p className="mt-2 text-muted">
@@ -39,6 +42,10 @@ export default function CompatibilityPage() {
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold">Find your phone</h2>
           <DeviceChecker />
+          <p className="mt-3 text-sm text-muted">
+            This list is a guide. eSIM support can depend on the country or carrier your phone was bought from, so
+            the checks below are the surest way to know.
+          </p>
         </section>
 
         <section className="mt-10 grid gap-4 sm:grid-cols-2">

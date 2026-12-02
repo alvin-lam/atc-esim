@@ -75,6 +75,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/faq" className="hover:text-ink">
                   FAQ
                 </Link>
+                <Link href="/compatibility" className="hover:text-ink">
+                  Compatibility
+                </Link>
+                <Link href="/install-guide" className="hover:text-ink">
+                  Install guide
+                </Link>
                 <Link href="/find-my-esim" className="hover:text-ink">
                   Find my eSIM
                 </Link>

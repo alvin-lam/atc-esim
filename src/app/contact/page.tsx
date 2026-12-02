@@ -14,8 +14,8 @@ const REPLY_TIME = "We aim to reply within 1–2 business days.";
 
 const quickHelp = [
   { href: "/find-my-esim", title: "Lost your QR code?", text: "Get back to your order page with your order number and email." },
-  { href: "/faq#install", title: "Installing your eSIM", text: "Step-by-step help for iPhone and Android." },
-  { href: "/faq#compatible", title: "Will it work on my phone?", text: "Check eSIM support and whether your phone is unlocked." },
+  { href: "/install-guide", title: "Installing your eSIM", text: "Step-by-step help for iPhone and Android." },
+  { href: "/compatibility", title: "Will it work on my phone?", text: "Check eSIM support and whether your phone is unlocked." },
   { href: "/faq#refunds", title: "Refund policy", text: "All sales are final once an eSIM has been activated." },
 ];
 

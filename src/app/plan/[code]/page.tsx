@@ -105,7 +105,12 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           </div>
           <ul className="mt-6 space-y-2 text-sm text-muted">
             <li>✓ QR code delivered instantly after payment</li>
-            <li>✓ Works on unlocked eSIM phones</li>
+            <li>
+              ✓ Works on unlocked eSIM phones.{" "}
+              <Link href="/compatibility" className="text-brand underline underline-offset-2">
+                Check yours
+              </Link>
+            </li>
             <li>✓ Keep your number for calls and texts</li>
           </ul>
         </aside>

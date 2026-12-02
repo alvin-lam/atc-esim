@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InstallGuide } from "./guide";
-import { MockupBanner } from "@/components/mockup-banner";
+import { pageMeta } from "@/lib/seo";
 
-// Mockup: kept out of search results until it's reviewed and published.
-export const metadata: Metadata = { title: "How to install your eSIM", robots: { index: false, follow: false } };
+export const metadata: Metadata = pageMeta({
+  title: "How to install your eSIM on iPhone and Android",
+  description:
+    "Step-by-step: install your travel eSIM before you leave, switch it on when you land, and fix common problems.",
+  path: "/install-guide",
+});
 
 export default function InstallGuidePage() {
   return (
     <>
-      <MockupBanner note="Steps and layout for review. Screenshot slots would be filled with real phone screenshots before publishing." />
       <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How to install your eSIM</h1>
         <p className="mt-2 text-muted">

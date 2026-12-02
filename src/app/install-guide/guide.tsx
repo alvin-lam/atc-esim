@@ -99,10 +99,6 @@ export function InstallGuide() {
                 </li>
               ))}
             </ol>
-            {/* Screenshot slot for the published version. */}
-            <div className="mt-5 grid h-40 place-items-center rounded-xl border border-dashed border-line bg-paper text-sm text-muted">
-              Screenshot: {device} · {stage.title}
-            </div>
           </section>
         ))}
       </div>

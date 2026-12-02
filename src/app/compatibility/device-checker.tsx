@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 
 /**
- * SAMPLE DATA for the mockup. eSIM support varies by model and by the country
- * a phone was sold in, so this list must be checked before publishing.
+ * Phones that generally support eSIM. Support can vary by the country or
+ * carrier a phone was sold by, so the page tells visitors to confirm in their
+ * phone's settings. Review this list when new phones launch.
  */
 const DEVICES: Record<string, { models: string[]; note?: string }> = {
   Apple: {
@@ -21,7 +22,7 @@ const DEVICES: Record<string, { models: string[]; note?: string }> = {
   },
   Google: {
     models: ["Pixel 10 series", "Pixel 9 series", "Pixel 8 series", "Pixel 7 series", "Pixel 6 series", "Pixel 4, 4a, 5, 5a", "Pixel 3 and 3 XL (some regions)"],
-    note: "Pixel 3a bought in Japan, or from some US carriers, may not support eSIM.",
+    note: "Some Pixel phones sold in Japan or by certain carriers don't support eSIM.",
   },
   Samsung: {
     models: [
@@ -30,7 +31,7 @@ const DEVICES: Record<string, { models: string[]; note?: string }> = {
       "Galaxy Note 20 series",
       "Galaxy A55, A54, A35 (some regions)",
     ],
-    note: "Many Galaxy models sold in the US before 2023 and in some Asian markets don't support eSIM.",
+    note: "eSIM support on Galaxy phones depends on the model and the country or carrier it was sold by.",
   },
   Other: {
     models: ["Motorola Razr and Edge (recent models)", "OnePlus 11 and newer (some regions)", "Xiaomi 13 and newer (some regions)", "Huawei P40 and Mate 40 Pro"],

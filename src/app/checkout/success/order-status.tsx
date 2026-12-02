@@ -165,6 +165,11 @@ function EsimCard({ esim, index, total }: { esim: DeliveredEsim; index: number; 
             <li>Label the new line &quot;Travel&quot; and keep your main line for calls and texts.</li>
             <li>When you arrive, set Travel as the data line and turn on data roaming for it.</li>
           </ol>
+          <p>
+            <Link href="/install-guide" target="_blank" className="font-medium text-brand underline underline-offset-2">
+              Full installation guide for iPhone and Android
+            </Link>
+          </p>
           {esim.smdpAddress && (
             <details className="rounded-lg bg-paper px-3 py-2">
               <summary className="cursor-pointer font-medium">Enter details manually</summary>
