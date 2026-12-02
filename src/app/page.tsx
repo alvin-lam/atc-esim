@@ -16,7 +16,7 @@ export async function generateMetadata() {
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   return pageMeta({
     title: SITE_NAME,
-    description: `Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries from ${from}, with instant QR code delivery and local network data.`,
+    description: `Buy a travel eSIM before you travel. Plans for 170+ countries from ${from}: scan the QR code, switch it on when you arrive, and you're online on a local network.`,
     path: "/",
     absoluteTitle: true,
   });
@@ -28,7 +28,7 @@ const siteJsonLd = [
     "@type": "Organization",
     name: STORE_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/icon.png`,
+    logo: `${SITE_URL}/logo.png`,
     ...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {}),
   },
   {

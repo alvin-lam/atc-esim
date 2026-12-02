@@ -5,10 +5,13 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 ## What it does
 
 - **Catalog:** about 880 plans across 170+ countries and 20 multi-country regions, loaded from the ROAM API and cached for an hour.
-- **Browse:** home page search (by name, alias, or 2- and 3-letter country code), popular destinations, an A to Z country list, country and region pages with duration filters, and plan detail pages.
+- **Browse:** home page search (by name, alias, or 2- and 3-letter country code), popular destinations, an A to Z country list, country and region pages, and plan detail pages.
+- **Plan filters:** plan lists filter by Days and Data (daily plans show per-day amounts, such as "1 GB/day"), and by IP where a country sells both versions. A fixed toolbar holds Sort and **Help me choose**, which opens sliders for trip length and data needed, then shows the plans that cover the whole trip and marks the cheapest as Best match.
+- **Hong Kong IP and Local IP:** ROAM sells some Asia-Pacific plans in two versions: routed through Hong Kong, or marked "(nonhkip)" with a local IP. In the countries that sell both, plan cards, plan pages, the cart and the Stripe receipt line are labeled, and country and plan pages explain the difference, including what it means for apps in mainland China.
+- **Display names:** a few ROAM names are shown differently: "China mainland" as "China", and the China regions as "China (Mainland, HK & Macao)" and "China & Japan & South Korea" (`COUNTRY_NAMES` and `REGION_NAMES` in `src/lib/catalog.ts`). Region URLs still come from ROAM's names.
 - **Coverage maps:** each region page has a zoomable map of covered countries. A detailed version loads only when a visitor zooms in.
-- **Cart:** stored in the browser. Prices are always re-checked on the server at checkout.
-- **Checkout:** Stripe Checkout charges the customer the ROAM retail price.
+- **Cart:** stored in the browser. Prices are refreshed from the server when the cart opens, plans no longer sold are flagged, and checkout re-prices everything on the server. Damaged saved carts are dropped, not shown.
+- **Checkout:** Stripe Checkout charges the customer the ROAM retail price. Checkout pages expire after 30 minutes, and the ROAM balance needed by checkouts still open is held back, so several shoppers at once can't add up to more than the balance.
 - **Fulfillment:** after payment, the server places the ROAM order and shows the QR code, an "Install on iPhone/Android" link, and the manual SM-DP+ details.
 - **Find my eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with. Both must match; answers take the same time either way, and attempts are rate limited.
 - **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact page, and Terms and Privacy pages.
@@ -25,7 +28,7 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 
 The Stripe session id in the success URL acts as the access token for the QR code, the same way Stripe's own receipt links work.
 
-If an order can't be fulfilled for good (ROAM rejects it, or the order fails after it was placed), the customer is refunded automatically and the order page shows the refund's real status from Stripe. Problems that may be temporary, including an invalid or rotated ROAM API key, are retried instead of refunded.
+If an order can't be fulfilled for good (ROAM rejects it, or the order fails after it was placed), the customer is refunded automatically and the order page shows the refund's real status from Stripe. If ROAM issues only some of the eSIMs in an order (`partial_failed`), the customer gets the ones issued and each missing eSIM is refunded at the price paid. Problems that may be temporary, including an invalid or rotated ROAM API key, are retried instead of refunded.
 
 ## Setup
 
@@ -78,8 +81,17 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 
 - The ROAM API sends duplicate `Access-Control-Allow-Origin` headers, which browsers reject. All ROAM calls therefore run on the server, which also keeps the key private.
 - The ROAM API allows 8 requests per second. Catalog pages are fetched one at a time with retry on HTTP 429.
-- Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set). Wholesale prices never reach the browser.
+- Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set), which is currently 2.5 times the wholesale cost. Wholesale prices never reach the browser.
+- During a ROAM outage, pages and API routes share one catalog rebuild and fall back to the last good catalog. With nothing cached, visitors see a friendly "Try again" page.
+- Checkout and Find my eSIM are rate limited per server instance, and every response carries basic security headers (`next.config.ts`).
 - This project uses Next.js 16. See `AGENTS.md`.
+
+## Icons and SEO
+
+- **Icons:** `src/app/favicon.ico` and `src/app/icon.png` (192 px, transparent corners) for browser tabs and bookmarks; `src/app/apple-icon.png` (180 px, artwork filling the square) for iPhone and Android home screens. The header and the business logo in search results use `public/logo.png`.
+- **Titles:** `pageMeta` in `src/lib/seo.ts` adds "· eSIM by All Trips Considered" when the title still fits in 60 characters. The home page title is the site name itself.
+- **Catalog pages:** titles, descriptions and structured data (Product, BreadcrumbList) come from `src/lib/seo-content.ts` and use live prices. Hong Kong IP and Local IP plans carry the label in their titles so they aren't duplicates.
+- **Other:** `sitemap.ts` lists every country, region and plan page; `robots.ts` keeps `/api/`, `/cart` and `/checkout/` out of search; `opengraph-image.tsx` draws the link preview.
 
 ## Claude Code agents
 

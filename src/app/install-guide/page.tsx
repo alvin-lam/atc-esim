@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "How to install your eSIM on iPhone and Android",
   description:
-    "Step-by-step: install your travel eSIM before you leave, switch it on when you land, and fix common problems.",
+    "Step-by-step: install your travel eSIM before you travel, switch it on when you arrive, and fix common problems.",
   path: "/install-guide",
 });
 
@@ -16,7 +16,7 @@ export default function InstallGuidePage() {
       <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How to install your eSIM</h1>
         <p className="mt-2 text-muted">
-          Two steps: install it at home on Wi-Fi, then switch it on when you land. Choose your phone:
+          Two steps: install it at home on Wi-Fi, then switch it on when you arrive. Choose your phone:
         </p>
         <div className="mt-6">
           <InstallGuide />

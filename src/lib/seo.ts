@@ -16,7 +16,7 @@ const SHARE_IMAGE = {
 const MAX_TITLE = 60;
 
 export const SITE_DESCRIPTION =
-  "Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries with instant QR code delivery, local network data and no physical SIM.";
+  "Buy a travel eSIM before you travel. Plans for 170+ countries: scan the QR code, switch it on when you arrive, and you're online on a local network.";
 
 /**
  * Metadata for one page: title, description, canonical URL and social previews.

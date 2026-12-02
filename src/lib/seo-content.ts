@@ -2,7 +2,7 @@ import "server-only";
 import type { Plan } from "./catalog";
 import { getCountryPlans, getPlan, getRegionPlans } from "./catalog";
 import { STORE_NAME } from "./config";
-import { formatData, formatDays, formatPrice } from "./format";
+import { formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "./format";
 import { breadcrumbs, SITE_URL } from "./seo";
 
 /**
@@ -67,7 +67,9 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   const ops = carriers(local);
   const description = local.length
-    ? `Buy a ${name} travel eSIM from ${from}. ${plans_(local.length, "data plan")} on ${ops.length ? ops.join(", ") : "local networks"}. Instant QR code delivery, no roaming fees.`
+    ? `Buy a ${name} travel eSIM from ${from}. ${plans_(local.length, "data plan")} on ${ops.length ? ops.join(", ") : "local networks"}${
+        local.some((p) => p.ipRoute) ? ", with Hong Kong IP or local IP" : ""
+      }. Instant QR code delivery, no roaming fees.`
     : `Travel eSIM for ${name} from ${from}. ${plans_(regional.length, "multi-country data plan")} that work in ${name}. Instant QR code delivery, no roaming fees.`;
 
   return {
@@ -119,7 +121,10 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
   const days = formatDays(plan.days);
   const price = formatPrice(plan.priceCents, plan.currency);
   const where = plan.kind === "country" ? plan.coverageName : `${plan.coverageName} (${plan.countries.length} countries)`;
-  const description = `${where} eSIM with ${data} of ${plan.speed} data for ${days}, ${price}.${
+  // Hong Kong IP and Local IP versions of a plan are otherwise identical, so the
+  // label keeps their titles and descriptions distinct.
+  const ip = plan.ipRoute ? IP_ROUTE_LABEL[plan.ipRoute] : "";
+  const description = `${where} eSIM with ${data} of ${plan.speed} data for ${days}${ip ? `, ${ip}` : ""}, ${price}.${
     plan.voice ? " Includes calls and SMS." : ""
   } Instant QR code delivery, no roaming fees.`;
   const parent =
@@ -128,11 +133,17 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
       : { name: plan.coverageName, path: `/region/${plan.coverageKey}` };
 
   return {
-    title: fitTitle(
-      `${plan.coverageName} eSIM ${data}, ${days}: ${price}`,
-      `${plan.coverageName} ${data}, ${days}: ${price}`,
-      `${plan.coverageName} ${data}, ${days}`,
-    ),
+    title: ip
+      ? fitTitle(
+          `${plan.coverageName} eSIM ${data}, ${days}, ${ip}: ${price}`,
+          `${plan.coverageName} ${data}, ${days}, ${ip}: ${price}`,
+          `${plan.coverageName} ${data}, ${days}, ${ip}`,
+        )
+      : fitTitle(
+          `${plan.coverageName} eSIM ${data}, ${days}: ${price}`,
+          `${plan.coverageName} ${data}, ${days}: ${price}`,
+          `${plan.coverageName} ${data}, ${days}`,
+        ),
     description,
     path,
     jsonLd: [
@@ -144,7 +155,7 @@ export async function planSeo(code: string): Promise<PageSeo | null> {
       {
         "@context": "https://schema.org",
         "@type": "Product",
-        name: `${plan.coverageName} eSIM ${data} ${days}`,
+        name: `${plan.coverageName} eSIM ${data} ${days}${ip ? ` (${ip})` : ""}`,
         sku: plan.code,
         description,
         image: `${SITE_URL}/opengraph-image`,
