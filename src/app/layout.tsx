@@ -5,7 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
 import { BackToTop } from "@/components/back-to-top";
-import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { STORE_NAME } from "@/lib/config";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -90,11 +90,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/privacy" className="hover:text-ink">
                   Privacy
                 </Link>
-                {SUPPORT_EMAIL && (
-                  <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">
-                    {SUPPORT_EMAIL}
-                  </a>
-                )}
               </div>
             </div>
           </footer>

@@ -50,11 +50,13 @@ export default async function RegionPage({ params }: PageProps<"/region/[slug]">
 
       <section className="mt-14">
         <h2 className="mb-4 text-xl font-semibold tracking-tight">Countries covered</h2>
-        {isGlobalRegion(region) && (
-          <div className="mb-6">
-            <CoverageMap slug={slug} covered={countries.map((c) => ({ code: c.code, name: c.name }))} />
-          </div>
-        )}
+        <div className="mb-6">
+          <CoverageMap
+            slug={slug}
+            covered={countries.map((c) => ({ code: c.code, name: c.name }))}
+            mode={isGlobalRegion(region) ? "world" : "zoom"}
+          />
+        </div>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {countries.map((c) => (
             <li key={c.code} className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">

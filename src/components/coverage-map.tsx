@@ -1,16 +1,16 @@
-import { mappedCount, MAP_SIZE, type Covered } from "@/lib/coverage-map";
+import { mappedCount, MAP_SIZE, type Covered, type MapMode } from "@/lib/coverage-map";
 
 /** Map of covered countries for a region page, with a legend. */
-export function CoverageMap({ slug, covered }: { slug: string; covered: Covered[] }) {
+export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Covered[]; mode: MapMode }) {
   const missing = covered.length - mappedCount(covered);
   return (
     <figure className="rounded-2xl border border-line bg-card p-4 sm:p-6">
       {/* eslint-disable-next-line @next/next/no-img-element -- a server-generated SVG; nothing to optimise */}
       <img
         src={`/region/${slug}/coverage.svg`}
-        width={MAP_SIZE.width}
-        height={MAP_SIZE.height}
-        alt={`World map highlighting the ${covered.length} countries this plan covers`}
+        width={MAP_SIZE[mode].width}
+        height={MAP_SIZE[mode].height}
+        alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}
         loading="lazy"
         decoding="async"
         className="h-auto w-full"
