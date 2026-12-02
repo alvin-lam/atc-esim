@@ -85,22 +85,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   Compatibility
                 </Link>
                 <Link href="/install-guide" className="hover:text-ink">
-                  Install guide
+                  Install Guide
                 </Link>
                 <Link href="/find-my-esim" className="hover:text-ink">
-                  Find my eSIM
+                  Find My eSIM
                 </Link>
                 <Link href="/contact" className="hover:text-ink">
-                  Contact
+                  Contact Us
                 </Link>
                 <Link href="/faq#refunds" className="hover:text-ink">
-                  Refund policy
+                  Refund Policy
                 </Link>
                 <Link href="/terms" className="hover:text-ink">
-                  Terms
+                  Terms of Service
                 </Link>
                 <Link href="/privacy" className="hover:text-ink">
-                  Privacy
+                  Privacy Policy
                 </Link>
               </div>
             </div>

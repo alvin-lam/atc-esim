@@ -70,7 +70,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "delivery",
         q: "When do I get my eSIM?",
         a: [
-          "Right after payment. Your QR code appears on the confirmation page, usually within a minute. Bookmark that page: it is your copy of the QR code. Your Stripe payment receipt is emailed to you but does not contain the QR code. If you lose the page, use Find my eSIM with your order number and the email you paid with.",
+          "Right after payment. Your QR code appears on the confirmation page, usually within a minute. Bookmark that page: it is your copy of the QR code. Your Stripe payment receipt is emailed to you but does not contain the QR code. If you lose the page, use Find My eSIM with your order number and the email you paid with.",
         ],
       },
       {

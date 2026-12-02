@@ -14,8 +14,8 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 - **Cart:** stored in the browser. Prices are refreshed from the server when the cart opens, plans no longer sold are flagged, and checkout re-prices everything on the server. Damaged saved carts are dropped, not shown.
 - **Checkout:** Stripe Checkout charges the customer the ROAM retail price. Checkout pages expire after 30 minutes, and the ROAM balance needed by checkouts still open is held back, so several shoppers at once can't add up to more than the balance.
 - **Fulfillment:** after payment, the server places the ROAM order and shows the QR code, an "Install on iPhone/Android" link, and the manual SM-DP+ details.
-- **Find my eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with. Both must match; answers take the same time either way, and attempts are rate limited.
-- **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact page, and Terms and Privacy pages.
+- **Find My eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with. Both must match; answers take the same time either way, and attempts are rate limited.
+- **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact Us page, and Terms of Service and Privacy Policy pages. Footer links and page names use title case (Install Guide, Find My eSIM, Contact Us, Refund Policy, Terms of Service, Privacy Policy).
 
 ## How an order flows
 
@@ -84,7 +84,7 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 - The ROAM API allows 8 requests per second. Catalog pages are fetched one at a time with retry on HTTP 429.
 - Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set), which is currently 2.5 times the wholesale cost. Wholesale prices never reach the browser.
 - During a ROAM outage, pages and API routes share one catalog rebuild and fall back to the last good catalog. With nothing cached, visitors see a friendly "Try again" page.
-- Checkout and Find my eSIM are rate limited per server instance, and every response carries basic security headers (`next.config.ts`).
+- Checkout and Find My eSIM are rate limited per server instance, and every response carries basic security headers (`next.config.ts`).
 - Copy is written in American spelling. On the FAQ, visitors whose device prefers British English (UK, Ireland, Australia, New Zealand and similar) see British spelling, via `<Spelled>` and the word list in `src/components/spelling.tsx`; add a pair there when new copy uses such a word. Search engines see American spelling, and the Terms and Privacy pages are the same for everyone.
 - This project uses Next.js 16. See `AGENTS.md`.
 

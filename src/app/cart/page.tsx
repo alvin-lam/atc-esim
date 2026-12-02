@@ -157,7 +157,7 @@ export default function CartPage() {
             <strong className="font-medium text-ink">All sales are final.</strong> No refunds or exchanges once an
             eSIM has been activated.{" "}
             <Link href="/faq#refunds" className="underline underline-offset-2 hover:text-ink">
-              Refund policy
+              Refund Policy
             </Link>
           </p>
           <p className="mt-2 text-xs text-muted">

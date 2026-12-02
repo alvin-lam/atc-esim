@@ -4,7 +4,7 @@ import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Contact us",
+  title: "Contact Us",
   description: `Get help with your ${STORE_NAME} order: installing your eSIM, finding your QR code, or questions before you buy.`,
   path: "/contact",
 });
@@ -16,7 +16,7 @@ const quickHelp = [
   { href: "/find-my-esim", title: "Lost your QR code?", text: "Get back to your order page with your order number and email." },
   { href: "/install-guide", title: "Installing your eSIM", text: "Step-by-step help for iPhone and Android." },
   { href: "/compatibility", title: "Will it work on my phone?", text: "Check eSIM support and whether your phone is unlocked." },
-  { href: "/faq#refunds", title: "Refund policy", text: "All sales are final once an eSIM has been activated." },
+  { href: "/faq#refunds", title: "Refund Policy", text: "All sales are final once an eSIM has been activated." },
 ];
 
 export default function ContactPage() {
@@ -28,7 +28,7 @@ export default function ContactPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Contact us</h1>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Contact Us</h1>
       <p className="mt-2 text-muted">Questions about a plan or help with your eSIM? We&apos;re here to help.</p>
 
       <section className="mt-8 rounded-2xl border border-line bg-card p-6">

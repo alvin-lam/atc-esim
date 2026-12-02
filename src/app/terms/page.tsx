@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Terms of service",
+  title: "Terms of Service",
   description: `The terms for buying and using travel eSIMs from ${LEGAL.business}, including our all-sales-final refund policy.`,
   path: "/terms",
 });
@@ -23,7 +23,7 @@ function Contact() {
 export default function TermsPage() {
   return (
     <LegalPage
-      title="Terms of service"
+      title="Terms of Service"
       effective={LEGAL.effective}
       intro={
         <p>

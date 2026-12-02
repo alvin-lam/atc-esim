@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
-  title: "Privacy policy",
+  title: "Privacy Policy",
   description: `How ${LEGAL.business} collects, uses and protects your information when you browse and buy travel eSIMs.`,
   path: "/privacy",
 });
@@ -23,7 +23,7 @@ function Contact() {
 export default function PrivacyPage() {
   return (
     <LegalPage
-      title="Privacy policy"
+      title="Privacy Policy"
       effective={LEGAL.effective}
       intro={
         <p>

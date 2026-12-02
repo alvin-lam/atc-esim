@@ -28,7 +28,7 @@ export default function InstallGuidePage() {
           </Link>{" "}
           with your order number and phone model. Lost your QR code? Use{" "}
           <Link href="/find-my-esim" className="font-medium text-brand underline underline-offset-2">
-            Find my eSIM
+            Find My eSIM
           </Link>
           .
         </p>

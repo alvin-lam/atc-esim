@@ -65,7 +65,7 @@ export function FindEsimForm() {
         disabled={busy}
         className="w-full rounded-xl bg-brand px-5 py-3.5 font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
       >
-        {busy ? "Looking up your order…" : "Find my eSIM"}
+        {busy ? "Looking up your order…" : "Find My eSIM"}
       </button>
     </form>
   );

@@ -154,7 +154,7 @@ export function OrderStatus() {
         <strong className="font-semibold text-ink">Save your order number: {status.orderId}.</strong> If you lose this
         page, you can get back to it from{" "}
         <Link href="/find-my-esim" className="font-medium text-brand underline underline-offset-2">
-          Find my eSIM
+          Find My eSIM
         </Link>{" "}
         with this number and the email you paid with.
       </p>
