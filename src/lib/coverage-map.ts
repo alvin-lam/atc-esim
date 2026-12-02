@@ -14,6 +14,7 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import world110 from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
+import en from "i18n-iso-countries/langs/en.json";
 
 /**
  * Map of covered countries, rendered on the server as SVG and served as its
@@ -40,14 +41,64 @@ const COLORS = {
   sea: "#eaf1f4",
   land: "#e2ded5",
   covered: "#0e5a4b",
+  /** Small covered countries and territories, so they stand out from large ones. */
+  small: "#e9a83a",
   border: "#ffffff",
 };
+
+/**
+ * A covered shape drawn smaller than this (square pixels at normal size) counts
+ * as a small country or territory and gets the alternative colour.
+ */
+const SMALL_AREA: Record<MapMode, number> = { world: 40, zoom: 150 };
+
+/** English country names for shapes that aren't covered, shown on hover. */
+countries.registerLocale(en);
+/** Everyday names where the library's are formal or ambiguous. */
+const SHORT_NAMES: Record<string, string> = {
+  LA: "Laos",
+  SY: "Syria",
+  MD: "Moldova",
+  BN: "Brunei",
+  FM: "Micronesia",
+  VA: "Vatican City",
+  CD: "DR Congo",
+  CG: "Republic of the Congo",
+  MF: "Saint Martin",
+  SX: "Sint Maarten",
+  BQ: "Caribbean Netherlands",
+  TW: "Taiwan",
+  HK: "Hong Kong",
+  MO: "Macao",
+  VG: "British Virgin Islands",
+};
+const ALL_NAMES = countries.getNames("en", { select: "all" }) as Record<
+  string,
+  string[]
+>;
+function shapeName(s: Shape): string {
+  if (s.code && SHORT_NAMES[s.code]) return SHORT_NAMES[s.code];
+  // The first name if it is short and plain ("United Kingdom"), else the shortest
+  // everyday alternative ("Russia" for "Russian Federation"), skipping "UK"-style abbreviations.
+  const names = s.code ? ALL_NAMES[s.code] : undefined;
+  if (names?.length) {
+    if (names[0].length <= 16 && !names[0].includes(",")) return names[0];
+    const plain = names
+      .filter(
+        (n) => !n.includes(",") && !n.includes(".") && n !== n.toUpperCase(),
+      )
+      .sort((a, b) => a.length - b.length)[0];
+    if (plain) return plain;
+  }
+  return s.feature.properties.name || "";
+}
 
 const ANTARCTICA = "010";
 
 function load(topo: unknown): CountryFeature[] {
   const t = topo as Topology<{ countries: GeometryCollection<Props> }>;
-  return (feature(t, t.objects.countries) as FeatureCollection<Geometry, Props>).features;
+  return (feature(t, t.objects.countries) as FeatureCollection<Geometry, Props>)
+    .features;
 }
 
 /** ISO alpha-2 code for a map feature (features carry ISO numeric ids). */
@@ -59,7 +110,9 @@ function alpha2(f: CountryFeature): string | undefined {
 
 type Shape = { code: string | undefined; feature: CountryFeature };
 const withCodes = (fs: CountryFeature[]): Shape[] =>
-  fs.filter((f) => f.id !== ANTARCTICA).map((f) => ({ code: alpha2(f), feature: f }));
+  fs
+    .filter((f) => f.id !== ANTARCTICA)
+    .map((f) => ({ code: alpha2(f), feature: f }));
 
 // ---- Data, computed once per server instance ----
 
@@ -71,7 +124,8 @@ const IN_50 = new Set(SHAPES_50.map((s) => s.code));
 /** [longitude, latitude] for small places, so a regional map frames them too. */
 const POINTS: Record<string, [number, number]> = {};
 for (const s of SHAPES_50) {
-  if (s.code && !IN_110.has(s.code) && !POINTS[s.code]) POINTS[s.code] = geoCentroid(s.feature) as [number, number];
+  if (s.code && !IN_110.has(s.code) && !POINTS[s.code])
+    POINTS[s.code] = geoCentroid(s.feature) as [number, number];
 }
 // Places with no shape of their own in Natural Earth (overseas regions are part
 // of France's shape; the Netherlands Antilles was dissolved in 2010).
@@ -99,7 +153,9 @@ const WORLD_PATHS = SHAPES_110.map((s) => WORLD_PATH(s.feature) ?? "");
 // Detailed world outlines, only drawn for the zoomed-in version, so built on first use.
 let worldPaths50: string[] | undefined;
 const worldPathsDetailed = () =>
-  (worldPaths50 ??= SHAPES_50.map((s) => geoPath(WORLD_PROJECTION).digits(1)(s.feature) ?? ""));
+  (worldPaths50 ??= SHAPES_50.map(
+    (s) => geoPath(WORLD_PROJECTION).digits(1)(s.feature) ?? "",
+  ));
 
 /**
  * How many covered places have a shape on the map. Very small ones may only be
@@ -115,7 +171,9 @@ export function mappedCount(covered: Covered[]): number {
  * islands; the detailed version loaded on zoom includes them.
  */
 export function zoomOnly(covered: Covered[], mode: MapMode): Covered[] {
-  return mode === "world" ? covered.filter((c) => IN_50.has(c.code) && !IN_110.has(c.code)) : [];
+  return mode === "world"
+    ? covered.filter((c) => IN_50.has(c.code) && !IN_110.has(c.code))
+    : [];
 }
 
 // ---- Framing for regional maps ----
@@ -137,25 +195,43 @@ function mainland(f: CountryFeature): CountryFeature {
   // Polar islands (Svalbard, the Canadian Arctic) are left out too: the regional
   // Mercator view stretches high latitudes so much that they'd zoom the map out.
   const near = parts
-    .filter((p) => p === largest || (geoDistance(p.centre, largest.centre) <= MAX_DISTANCE && Math.abs(p.centre[1]) <= 68))
+    .filter(
+      (p) =>
+        p === largest ||
+        (geoDistance(p.centre, largest.centre) <= MAX_DISTANCE &&
+          Math.abs(p.centre[1]) <= 68),
+    )
     .map((p) => p.coords);
   return { ...f, geometry: { type: "MultiPolygon", coordinates: near } };
 }
 
 function pointFeature(at: [number, number]): Feature {
-  return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: at } };
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "Point", coordinates: at },
+  };
 }
 
 /** A Mercator projection framing the covered countries, clipped to the image. */
 function zoomProjection(covered: Covered[]): GeoProjection {
   const { width, height } = MAP_SIZE.zoom;
   const codes = new Set(covered.map((c) => c.code));
-  const shapes = SHAPES_110.filter((s) => s.code && codes.has(s.code)).map((s) => mainland(s.feature));
+  const shapes = SHAPES_110.filter((s) => s.code && codes.has(s.code)).map(
+    (s) => mainland(s.feature),
+  );
   // Dots count towards the frame only when they're near the covered countries,
   // so a distant territory doesn't zoom the map out.
-  const centre = shapes.length ? geoCentroid({ type: "FeatureCollection", features: shapes }) : null;
+  const centre = shapes.length
+    ? geoCentroid({ type: "FeatureCollection", features: shapes })
+    : null;
   const points = covered
-    .filter((c) => !IN_110.has(c.code) && POINTS[c.code] && (!centre || geoDistance(POINTS[c.code], centre) <= 0.8))
+    .filter(
+      (c) =>
+        !IN_110.has(c.code) &&
+        POINTS[c.code] &&
+        (!centre || geoDistance(POINTS[c.code], centre) <= 0.8),
+    )
     .map((c) => pointFeature(POINTS[c.code]));
   const pad = 40;
   return geoMercator()
@@ -175,7 +251,10 @@ function zoomProjection(covered: Covered[]): GeoProjection {
 // ---- Rendering ----
 
 const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  s.replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
+  );
 
 /**
  * "standard" is the light map shown on the page. "high" is loaded only when a
@@ -184,11 +263,14 @@ const esc = (s: string) =>
  */
 export type MapDetail = "standard" | "high";
 
-export function coverageSvg(covered: Covered[], mode: MapMode, detail: MapDetail = "standard"): string {
+export function coverageSvg(
+  covered: Covered[],
+  mode: MapMode,
+  detail: MapDetail = "standard",
+): string {
   const high = detail === "high";
   const { width, height } = MAP_SIZE[mode];
   const names = new Map(covered.map((c) => [c.code, c.name]));
-  const isCovered = (s: Shape) => !!s.code && names.has(s.code);
 
   let background: string;
   let land: string;
@@ -197,14 +279,30 @@ export function coverageSvg(covered: Covered[], mode: MapMode, detail: MapDetail
     background = `<path d="${WORLD_SPHERE}" fill="${COLORS.sea}"/>`;
     const shapes = high ? SHAPES_50 : SHAPES_110;
     const paths = high ? worldPathsDetailed() : WORLD_PATHS;
-    land = shapes.map((s, i) => shapePath(paths[i], isCovered(s) ? names.get(s.code!) : undefined)).join("");
+    land = shapes
+      .map((s, i) =>
+        shapePath(
+          paths[i],
+          s,
+          names,
+          WORLD_PATH.area(s.feature) < SMALL_AREA.world,
+        ),
+      )
+      .join("");
   } else {
     const projection = zoomProjection(covered);
     // Whole pixels are plenty at normal size and keep the file small; the
     // zoomed-in version needs finer coordinates.
     const path = geoPath(projection).digits(high ? 1 : 0);
     background = `<rect width="${width}" height="${height}" fill="${COLORS.sea}"/>`;
-    land = SHAPES_50.map((s) => shapePath(path(s.feature) ?? "", isCovered(s) ? names.get(s.code!) : undefined)).join("");
+    land = SHAPES_50.map((s) =>
+      shapePath(
+        path(s.feature) ?? "",
+        s,
+        names,
+        path.area(s.feature) < SMALL_AREA.zoom,
+      ),
+    ).join("");
   }
 
   return (
@@ -218,9 +316,46 @@ export function coverageSvg(covered: Covered[], mode: MapMode, detail: MapDetail
   );
 }
 
-function shapePath(d: string, coveredName: string | undefined): string {
+/**
+ * One country shape. data-n (name) and data-s (status: c = covered, s = small
+ * covered country or territory, n = not covered) let the page show a label on
+ * hover or tap.
+ */
+function shapePath(
+  d: string,
+  s: Shape,
+  covered: Map<string, string>,
+  small: boolean,
+): string {
   if (!d) return "";
-  return coveredName
-    ? `<path d="${d}" fill="${COLORS.covered}"><title>${esc(coveredName)}</title></path>`
-    : `<path d="${d}" fill="${COLORS.land}"/>`;
+  const name = (s.code && covered.get(s.code)) || shapeName(s);
+  const status = s.code && covered.has(s.code) ? (small ? "s" : "c") : "n";
+  const fill =
+    status === "c"
+      ? COLORS.covered
+      : status === "s"
+        ? COLORS.small
+        : COLORS.land;
+  return `<path d="${d}" fill="${fill}" data-n="${esc(name)}" data-s="${status}"/>`;
+}
+
+/** True when the map draws at least one covered place in the small-country colour. */
+export function hasSmallCovered(covered: Covered[], mode: MapMode): boolean {
+  const codes = new Set(covered.map((c) => c.code));
+  if (mode === "world") {
+    return SHAPES_110.some(
+      (s) =>
+        s.code &&
+        codes.has(s.code) &&
+        WORLD_PATH.area(s.feature) < SMALL_AREA.world,
+    );
+  }
+  const path = geoPath(zoomProjection(covered));
+  return SHAPES_50.some(
+    (s) =>
+      s.code &&
+      codes.has(s.code) &&
+      path.area(s.feature) > 0 &&
+      path.area(s.feature) < SMALL_AREA.zoom,
+  );
 }

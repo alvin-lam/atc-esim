@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCatalog, getPlan } from "@/lib/catalog";
-import { flagEmoji, formatData, formatDays, formatPrice, IP_ROUTE_LABEL } from "@/lib/format";
+import { getCatalog, getPlan, isGlobalRegion } from "@/lib/catalog";
+import {
+  flagEmoji,
+  formatData,
+  formatDays,
+  formatPrice,
+  IP_ROUTE_LABEL,
+} from "@/lib/format";
 import { IpRouteNote } from "@/components/ip-route-note";
 import { AddToCart } from "@/components/add-to-cart";
 import { toCartPlan } from "@/components/plan-card";
 import { JsonLd } from "@/components/json-ld";
+import { CoverageMap } from "@/components/coverage-map";
 import { planSeo } from "@/lib/seo-content";
 import { pageMeta } from "@/lib/seo";
 
@@ -18,7 +25,9 @@ export async function generateStaticParams() {
   return plans.slice(0, 1).map((p) => ({ code: p.code }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/plan/[code]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/plan/[code]">): Promise<Metadata> {
   const { code } = await params;
   const seo = await planSeo(code);
   return seo ? pageMeta(seo) : { title: "Not found", robots: { index: false } };
@@ -32,20 +41,36 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
 
   const back =
     plan.kind === "country"
-      ? { href: `/country/${plan.coverageKey.toLowerCase()}`, label: plan.coverageName }
+      ? {
+          href: `/country/${plan.coverageKey.toLowerCase()}`,
+          label: plan.coverageName,
+        }
       : { href: `/region/${plan.coverageKey}`, label: plan.coverageName };
 
   const facts: [string, string][] = [
     ["Data", formatData(plan.dataMb, plan.daily)],
     ["Validity", formatDays(plan.days)],
     ["Speed", plan.speed],
-    ["Coverage", plan.kind === "country" ? plan.coverageName : `${plan.countries.length} countries`],
+    [
+      "Coverage",
+      plan.kind === "country"
+        ? plan.coverageName
+        : `${plan.countries.length} countries`,
+    ],
     ["Activation", "Starts when you connect at your destination"],
-    ...(plan.ipRoute ? ([["Internet exit", IP_ROUTE_LABEL[plan.ipRoute]]] as [string, string][]) : []),
+    ...(plan.ipRoute
+      ? ([["Internet exit", IP_ROUTE_LABEL[plan.ipRoute]]] as [
+          string,
+          string,
+        ][])
+      : []),
     ["Plan code", plan.code],
   ];
   if (plan.voice) {
-    facts.splice(2, 0, ["Calls & SMS", `${plan.voice.outboundMinutes} min out · ${plan.voice.inboundMinutes} min in · ${plan.voice.smsCount} SMS`]);
+    facts.splice(2, 0, [
+      "Calls & SMS",
+      `${plan.voice.outboundMinutes} min out · ${plan.voice.inboundMinutes} min in · ${plan.voice.smsCount} SMS`,
+    ]);
   }
 
   return (
@@ -61,7 +86,9 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           <p className="flex items-center gap-2 text-muted">
-            <span className="flag text-2xl">{plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}</span>
+            <span className="flag text-2xl">
+              {plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}
+            </span>
             {plan.coverageName}
           </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight">
@@ -69,13 +96,17 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           </h1>
           {plan.daily && (
             <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Daily plan: you get {formatData(plan.dataMb)} of high-speed data for {formatDays(plan.days)}.
+              Daily plan: you get {formatData(plan.dataMb)} of high-speed data
+              for {formatDays(plan.days)}.
             </p>
           )}
 
           <dl className="mt-8 divide-y divide-line rounded-2xl border border-line bg-card">
             {facts.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-5 py-3.5 text-sm">
+              <div
+                key={k}
+                className="flex justify-between gap-4 px-5 py-3.5 text-sm"
+              >
                 <dt className="text-muted">{k}</dt>
                 <dd className="text-right font-medium">{v}</dd>
               </div>
@@ -84,8 +115,33 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
 
           {plan.ipRoute && (
             <div className="mt-6">
-              <IpRouteNote countryCode={plan.coverageKey} countryName={plan.coverageName} />
+              <IpRouteNote
+                countryCode={plan.coverageKey}
+                countryName={plan.coverageName}
+              />
             </div>
+          )}
+
+          {plan.kind === "region" && (
+            <section>
+              <h2 className="mt-10 text-lg font-semibold">Where it works</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">
+                {isGlobalRegion({ name: plan.coverageName })
+                  ? `One eSIM for ${plan.countries.length} countries worldwide, in green.`
+                  : `One eSIM for all ${plan.countries.length} countries in green.`}{" "}
+                Zoom in for small islands.
+              </p>
+              <CoverageMap
+                src={`/plan/${plan.code}/coverage.svg`}
+                covered={plan.countries.map((c) => ({
+                  code: c.code,
+                  name: c.name,
+                }))}
+                mode={
+                  isGlobalRegion({ name: plan.coverageName }) ? "world" : "zoom"
+                }
+              />
+            </section>
           )}
 
           <h2 className="mt-10 text-lg font-semibold">Networks</h2>
@@ -94,7 +150,9 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
               <li key={c.code} className="rounded-xl bg-card px-4 py-3 text-sm">
                 <span className="flag mr-1.5">{flagEmoji(c.code)}</span>
                 <span className="font-medium">{c.name}</span>
-                <span className="block pl-7 text-muted">{c.operators.join(", ") || "Local partner networks"}</span>
+                <span className="block pl-7 text-muted">
+                  {c.operators.join(", ") || "Local partner networks"}
+                </span>
               </li>
             ))}
           </ul>
@@ -104,7 +162,9 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           <p className="text-sm text-muted">Total</p>
           <p className="text-4xl font-semibold tracking-tight">
             {plan.compareAtCents && (
-              <span className="mr-2 text-xl font-normal text-muted line-through">{formatPrice(plan.compareAtCents)}</span>
+              <span className="mr-2 text-xl font-normal text-muted line-through">
+                {formatPrice(plan.compareAtCents)}
+              </span>
             )}
             {formatPrice(plan.priceCents, plan.currency)}
           </p>
@@ -115,7 +175,10 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
             <li>✓ QR code delivered instantly after payment</li>
             <li>
               ✓ Works on unlocked eSIM phones.{" "}
-              <Link href="/compatibility" className="text-brand underline underline-offset-2">
+              <Link
+                href="/compatibility"
+                className="text-brand underline underline-offset-2"
+              >
                 Check yours
               </Link>
             </li>

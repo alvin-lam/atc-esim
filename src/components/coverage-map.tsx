@@ -1,8 +1,28 @@
-import { mappedCount, MAP_SIZE, zoomOnly, type Covered, type MapMode } from "@/lib/coverage-map";
+import {
+  hasSmallCovered,
+  mappedCount,
+  MAP_SIZE,
+  zoomOnly,
+  type Covered,
+  type MapMode,
+} from "@/lib/coverage-map";
 import { ZoomableImage } from "./zoomable-image";
 
-/** Map of covered countries for a region page, with a legend. */
-export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Covered[]; mode: MapMode }) {
+/**
+ * Map of covered countries with a legend, for region and plan pages. `src` is
+ * the map's address (e.g. /region/europe/coverage.svg). Country names show on
+ * hover or tap.
+ */
+export function CoverageMap({
+  src,
+  covered,
+  mode,
+}: {
+  src: string;
+  covered: Covered[];
+  mode: MapMode;
+}) {
+  const smallShown = hasSmallCovered(covered, mode);
   const missing = covered.length - mappedCount(covered);
   const small = zoomOnly(covered, mode);
   // Name a couple of well-known examples when they're among them.
@@ -15,8 +35,9 @@ export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Co
   return (
     <figure className="rounded-2xl border border-line bg-card p-4 sm:p-6">
       <ZoomableImage
-        src={`/region/${slug}/coverage.svg`}
-        detailedSrc={`/region/${slug}/coverage.svg?detail=high`}
+        src={src}
+        detailedSrc={`${src}?detail=high`}
+        interactive
         width={MAP_SIZE[mode].width}
         height={MAP_SIZE[mode].height}
         alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}
@@ -25,8 +46,20 @@ export function CoverageMap({ slug, covered, mode }: { slug: string; covered: Co
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-brand" /> Covered
         </span>
+        {smallShown && (
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-3 rounded-sm bg-accent" /> Small
+            countries and territories
+          </span>
+        )}
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
+        </span>
+        <span className="hidden basis-full text-xs sm:block">
+          Hover over a country to see its name.
+        </span>
+        <span className="basis-full text-xs sm:hidden">
+          Tap a country to see its name.
         </span>
         {(small.length > 0 || missing > 0) && (
           <span className="basis-full text-xs">
