@@ -70,7 +70,7 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
     ? `Buy a ${name} travel eSIM from ${from}. ${plans_(local.length, "data plan")} on ${ops.length ? ops.join(", ") : "local networks"}${
         local.some((p) => p.ipRoute) ? ", with Hong Kong IP or local IP" : ""
       }. Instant QR code delivery, no roaming fees.`
-    : `Travel eSIM for ${name} from ${from}. ${plans_(regional.length, "multi-country data plan")} that work in ${name}. Instant QR code delivery, no roaming fees.`;
+    : `Travel eSIM for ${name} from ${from}. ${plans_(regional.length, "regional data plan")} that work in ${name}. Instant QR code delivery, no roaming fees.`;
 
   return {
     title: fitTitle(`${name} eSIM: data plans from ${from}`, `${name} eSIM from ${from}`, `${name} eSIM`),

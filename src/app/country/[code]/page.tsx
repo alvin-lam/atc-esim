@@ -62,11 +62,11 @@ export default async function CountryPage({ params }: PageProps<"/country/[code]
       {regional.length > 0 && (
         <section className="mt-14">
           <h2 className="text-xl font-semibold tracking-tight">
-            {local.length > 0 ? "Travelling further?" : `Multi-country plans that cover ${name}`}
+            {local.length > 0 ? "Travelling further?" : `Regional plans that cover ${name}`}
           </h2>
           <p className="mb-4 mt-1 text-muted">
             {local.length > 0
-              ? `These multi-country plans also work in ${name}.`
+              ? `These regional plans also work in ${name}.`
               : `There's no ${name}-only plan yet, but these plans work there.`}
           </p>
           <PlanGrid plans={regional} showCoverage initialLimit={local.length > 0 ? 9 : undefined} />

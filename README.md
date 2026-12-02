@@ -4,7 +4,7 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 
 ## What it does
 
-- **Catalog:** about 880 plans across 170+ countries and 20 multi-country regions, loaded from the ROAM API and cached for an hour.
+- **Catalog:** about 880 plans across 170+ countries and 20 regions (regional and global plans), loaded from the ROAM API and cached for an hour.
 - **Browse:** home page search (by name, alias, or 2- and 3-letter country code), popular destinations, an A to Z country list, country and region pages, and plan detail pages.
 - **Plan filters:** plan lists filter by Days and Data (daily plans show per-day amounts, such as "1 GB/day"), and by IP where a country sells both versions. A fixed toolbar holds Sort and **Help me choose**, which opens sliders for trip length and data needed, then shows the plans that cover the whole trip and marks the cheapest as Best match.
 - **Hong Kong IP and Local IP:** ROAM sells some Asia-Pacific plans in two versions: routed through Hong Kong, or marked "(nonhkip)" with a local IP. In the countries that sell both, plan cards, plan pages, the cart and the Stripe receipt line are labeled, and country and plan pages explain the difference, including what it means for apps in mainland China.

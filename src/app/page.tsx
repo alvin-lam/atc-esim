@@ -139,7 +139,7 @@ export default async function Home() {
         className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6"
       >
         <h2 className="text-2xl font-semibold tracking-tight">
-          Multi-country plans
+          Regional plans
         </h2>
         <p className="mt-1 text-muted">One eSIM for the whole trip.</p>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

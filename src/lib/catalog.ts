@@ -33,7 +33,7 @@ export type Destination = {
   name: string;
   planCount: number;
   fromCents: number;
-  /** True when the country is only covered by multi-country plans. */
+  /** True when the country is only covered by regional plans. */
   regionalOnly?: boolean;
 };
 
