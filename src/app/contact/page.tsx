@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMeta({
 });
 
 /** How quickly we reply. Change this if it doesn't match how you work. */
-const REPLY_TIME = "We aim to reply within one business day.";
+const REPLY_TIME = "We aim to reply within 1–2 business days.";
 
 const quickHelp = [
   { href: "/find-my-esim", title: "Lost your QR code?", text: "Get back to your order page with your order number and email." },
