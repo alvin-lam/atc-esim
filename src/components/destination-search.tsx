@@ -228,7 +228,7 @@ export function DestinationSearch({
           onMouseDown={(e) => e.preventDefault()}
         >
           <p className="px-5 pt-3 pb-1 text-xs font-medium tracking-wide text-muted uppercase">
-            {term ? (matches.length ? "Suggestions" : "No matches") : "Popular destinations"}
+            {term ? (matches.length ? "Suggestions" : "No matches") : "Popular Destinations"}
           </p>
           <ul id={listId} role="listbox" aria-label="Destinations">
             {matches.map(({ entry, via }, i) => (

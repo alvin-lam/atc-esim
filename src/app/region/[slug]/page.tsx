@@ -37,7 +37,7 @@ export default async function RegionPage({ params }: PageProps<"/region/[slug]">
       {seo && <JsonLd data={seo.jsonLd} />}
       <nav className="text-sm text-muted">
         <Link href={isGlobalRegion(region) ? "/#global" : "/#regions"} className="hover:text-ink">
-          {isGlobalRegion(region) ? "Global plans" : "Regional plans"}
+          {isGlobalRegion(region) ? "Global Plans" : "Regional Plans"}
         </Link>{" "}
         / {region.name}
       </nav>

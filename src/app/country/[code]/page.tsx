@@ -62,7 +62,7 @@ export default async function CountryPage({ params }: PageProps<"/country/[code]
       {regional.length > 0 && (
         <section className="mt-14">
           <h2 className="text-xl font-semibold tracking-tight">
-            {local.length > 0 ? "Travelling further?" : `Regional plans that cover ${name}`}
+            {local.length > 0 ? "Travelling further?" : `Regional Plans that cover ${name}`}
           </h2>
           <p className="mb-4 mt-1 text-muted">
             {local.length > 0
