@@ -10,7 +10,7 @@ A Next.js storefront that sells travel eSIMs from the ROAM eSIM partner API and 
 - **Cart:** stored in the browser. Prices are always re-checked on the server at checkout.
 - **Checkout:** Stripe Checkout charges the customer the ROAM retail price.
 - **Fulfillment:** after payment, the server places the ROAM order and shows the QR code, an "Install on iPhone/Android" link, and the manual SM-DP+ details.
-- **Find my eSIM:** customers get back to their order page with their order number and the email they paid with. Order numbers shown to customers are random references such as `ATC-K7Q4-9XPM`, derived from the Stripe session, so they can't be guessed. ROAM's own sequential number (`ALL-ORD…`) is kept on the payment for support, and older orders can still be found with it.
+- **Find my eSIM:** customers get back to their order page with their order number (`ALL-ORD…`) and the email they paid with. Both must match; answers take the same time either way, and attempts are rate limited.
 - **Help pages:** a phone compatibility checker, an install guide for iPhone and Android, an FAQ, a Contact page, and Terms and Privacy pages.
 
 ## How an order flows

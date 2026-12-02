@@ -53,7 +53,7 @@ export default function ContactPage() {
 
         <h3 className="mt-6 text-sm font-semibold">To help us help you faster, include:</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>your order number (for example ATC-K7Q4-9XPM), if you have one;</li>
+          <li>your order number (it starts with &quot;ALL-ORD&quot;), if you have one;</li>
           <li>the email address you paid with;</li>
           <li>your phone model, for example iPhone 15 or Galaxy S24;</li>
           <li>where you are, and a screenshot of any error message.</li>

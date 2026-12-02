@@ -89,8 +89,13 @@ export function OrderStatus() {
             {money}
             {status.refund !== "succeeded" && (
               <>
-                {" "}
-                Your order number is <strong className="font-semibold text-ink">{status.orderRef}</strong>.{contact}
+                {status.orderId && (
+                  <>
+                    {" "}
+                    Your order number is <strong className="font-semibold text-ink">{status.orderId}</strong>.
+                  </>
+                )}
+                {contact}
               </>
             )}
           </>
@@ -139,14 +144,14 @@ export function OrderStatus() {
 
   return (
     <div>
-      <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">Order {status.orderRef}</p>
+      <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">Order {status.orderId}</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight">Your eSIM is ready</h1>
       <p className="mt-2 text-muted">
         Install it now while you have Wi-Fi, then turn it on when you land. Bookmark this page: it is your copy of the QR
         code{status.email ? `, and your receipt was sent to ${status.email}` : ""}.
       </p>
       <p className="mt-3 rounded-xl bg-paper px-4 py-3 text-sm text-muted">
-        <strong className="font-semibold text-ink">Save your order number: {status.orderRef}.</strong> If you lose this
+        <strong className="font-semibold text-ink">Save your order number: {status.orderId}.</strong> If you lose this
         page, you can get back to it from{" "}
         <Link href="/find-my-esim" className="font-medium text-brand underline underline-offset-2">
           Find my eSIM

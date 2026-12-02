@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
 
   const email = typeof fields.email === "string" ? fields.email.trim().toLowerCase() : "";
   const raw = typeof fields.orderNumber === "string" ? fields.orderNumber.trim().toUpperCase() : "";
-  // New orders use a random reference ("ATC-K7Q4-9XPM"); older ones ROAM's number ("ALL-ORD000123").
+  // Order numbers are ROAM's ("ALL-ORD000123"). Orders shown briefly with a random
+  // "ATC-XXXX-XXXX" reference can still be found with it.
   const ref = normalizeOrderRef(raw);
   const legacy = /^ALL-ORD\d{3,12}$/.test(raw) ? raw : null;
   if (!/^\S+@\S+\.\S+$/.test(email) || (!ref && !legacy)) {

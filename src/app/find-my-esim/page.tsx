@@ -24,7 +24,7 @@ export default function FindMyEsimPage() {
 
       <div className="mt-8 space-y-3 text-sm text-muted">
         <p>
-          <strong className="font-medium text-ink">Where&apos;s my order number?</strong> It looks like &quot;ATC-K7Q4-9XPM&quot; (older orders start with &quot;ALL-ORD&quot;) and
+          <strong className="font-medium text-ink">Where&apos;s my order number?</strong> It starts with &quot;ALL-ORD&quot; and
           is shown at the top of your order page after payment.
         </p>
         <p>
