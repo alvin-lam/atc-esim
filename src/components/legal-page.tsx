@@ -20,9 +20,13 @@ export function LegalPage({
 
       <nav aria-label="Contents" className="mt-8 rounded-2xl border border-line bg-card p-5">
         <p className="text-sm font-semibold">Contents</p>
-        <ol className="mt-2 grid list-decimal gap-1 pl-5 text-sm text-muted sm:grid-cols-2">
-          {sections.map((s) => (
-            <li key={s.id}>
+        {/* Numbered to match the headings, reading down each column (1 to 6, then 7 to 12). */}
+        <ol className="mt-2 gap-x-6 text-sm text-muted sm:columns-2">
+          {sections.map((s, i) => (
+            <li key={s.id} className="flex break-inside-avoid gap-2 py-0.5">
+              <span className="w-6 shrink-0 text-right tabular-nums" aria-hidden>
+                {i + 1}.
+              </span>
               <a href={`#${s.id}`} className="hover:text-ink hover:underline">
                 {s.heading}
               </a>

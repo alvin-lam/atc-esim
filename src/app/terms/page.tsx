@@ -41,7 +41,7 @@ export default function TermsPage() {
           heading: "What we sell",
           body: (
             <p>
-              We sell prepaid mobile data plans delivered as eSIMs, for use while travelling. Each eSIM is issued by
+              We sell prepaid mobile data plans delivered as eSIMs, for use while traveling. Each eSIM is issued by
               our network partner and connects to local mobile networks at your destination. The coverage, speed and
               networks listed for each plan depend on those local carriers, and can vary by location and over time.
             </p>
@@ -98,7 +98,7 @@ export default function TermsPage() {
               </p>
               <p>
                 Unused data does not roll over and expires at the end of the validity period. Plans are for personal
-                use while travelling and may not be resold.
+                use while traveling and may not be resold.
               </p>
             </>
           ),

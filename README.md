@@ -85,6 +85,7 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 - Retail prices come from ROAM's `retailPriceCents` (or `promotionalPriceCents` when set), which is currently 2.5 times the wholesale cost. Wholesale prices never reach the browser.
 - During a ROAM outage, pages and API routes share one catalog rebuild and fall back to the last good catalog. With nothing cached, visitors see a friendly "Try again" page.
 - Checkout and Find my eSIM are rate limited per server instance, and every response carries basic security headers (`next.config.ts`).
+- Copy is written in American spelling. On the FAQ, visitors whose device prefers British English (UK, Ireland, Australia, New Zealand and similar) see British spelling, via `<Spelled>` and the word list in `src/components/spelling.tsx`; add a pair there when new copy uses such a word. Search engines see American spelling, and the Terms and Privacy pages are the same for everyone.
 - This project uses Next.js 16. See `AGENTS.md`.
 
 ## Icons and SEO

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { STORE_NAME, SUPPORT_EMAIL } from "@/lib/config";
 import { pageMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
+import { Spelled } from "@/components/spelling";
 
 export const metadata: Metadata = pageMeta({
   title: "Travel eSIM FAQ: installing, activation and refunds",
@@ -50,7 +51,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "daily-plans",
         q: "What is a daily plan?",
         a: [
-          "Plans marked \"Daily plan\" give you a set amount of high-speed data for the number of days shown on the plan page. Check the data amount and validity on the plan page before you buy.",
+          'Plans marked "Daily plan" give you a set amount of high-speed data for the number of days shown on the plan page. Check the data amount and validity on the plan page before you buy.',
         ],
       },
       {
@@ -77,7 +78,7 @@ const sections: { title: string; items: Faq[] }[] = [
         q: "How do I install it?",
         a: [
           "Install it before you leave, while you're on Wi-Fi. Either scan the QR code from another screen, or open the confirmation page on your phone and tap Install on iPhone or Install on Android. You can also enter the SM-DP+ address and activation code manually; both are shown under Enter details manually.",
-          "Give the new line a name like \"Travel\" so it's easy to find.",
+          'Give the new line a name like "Travel" so it\'s easy to find.',
         ],
       },
       {
@@ -125,7 +126,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "multiple",
         q: "Can I buy more than one eSIM?",
         a: [
-          "Yes. Each quantity in your cart is a separate eSIM with its own QR code, so you can buy one for each person travelling with you.",
+          "Yes. Each quantity in your cart is a separate eSIM with its own QR code, so you can buy one for each person traveling with you.",
         ],
       },
     ],
@@ -147,22 +148,38 @@ export default function FaqPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6">
       <JsonLd data={jsonLd} />
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Frequently Asked Questions</h1>
-      <p className="mt-2 text-muted">Everything you need to know about buying and using a travel eSIM from {STORE_NAME}.</p>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        Frequently Asked Questions
+      </h1>
+      <p className="mt-2 text-muted">
+        Everything you need to know about buying and using a travel eSIM from{" "}
+        {STORE_NAME}.
+      </p>
 
       <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-        <strong className="font-semibold">All sales are final.</strong> No refunds or exchanges once an eSIM has been
-        activated. <a href="#refunds" className="underline underline-offset-2">Read the refund policy</a>.
+        <strong className="font-semibold">All sales are final.</strong> No
+        refunds or exchanges once an eSIM has been activated.{" "}
+        <a href="#refunds" className="underline underline-offset-2">
+          Read the refund policy
+        </a>
+        .
       </div>
 
       {sections.map((section) => (
         <section key={section.title} className="mt-10">
-          <h2 className="mb-3 text-lg font-semibold tracking-tight">{section.title}</h2>
+          <h2 className="mb-3 text-lg font-semibold tracking-tight">
+            {section.title}
+          </h2>
           <div className="divide-y divide-line rounded-2xl border border-line bg-card">
             {section.items.map((f) => (
-              <details key={f.id} id={f.id} className="group scroll-mt-24 px-5 py-4" open={f.id === "refunds"}>
+              <details
+                key={f.id}
+                id={f.id}
+                className="group scroll-mt-24 px-5 py-4"
+                open={f.id === "refunds"}
+              >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
-                  {f.q}
+                  <Spelled>{f.q}</Spelled>
                   <span
                     aria-hidden
                     className="shrink-0 text-xl leading-none text-muted transition-transform group-open:rotate-45"
@@ -172,7 +189,9 @@ export default function FaqPage() {
                 </summary>
                 <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted">
                   {f.a.map((p) => (
-                    <p key={p}>{p}</p>
+                    <p key={p}>
+                      <Spelled>{p}</Spelled>
+                    </p>
                   ))}
                 </div>
               </details>
@@ -187,16 +206,26 @@ export default function FaqPage() {
           {SUPPORT_EMAIL ? (
             <>
               Email us at{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-brand underline-offset-2 hover:underline">
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="font-medium text-brand underline-offset-2 hover:underline"
+              >
                 {SUPPORT_EMAIL}
               </a>
-              . If it&apos;s about an order, include your order number from the confirmation page.
+              . If it&apos;s about an order, include your order number from the
+              confirmation page.
             </>
           ) : (
-            <>Contact us and include your order number from the confirmation page.</>
+            <>
+              Contact us and include your order number from the confirmation
+              page.
+            </>
           )}
         </p>
-        <Link href="/" className="mt-4 inline-block text-sm font-medium text-brand hover:underline">
+        <Link
+          href="/"
+          className="mt-4 inline-block text-sm font-medium text-brand hover:underline"
+        >
           ← Browse destinations
         </Link>
       </section>
