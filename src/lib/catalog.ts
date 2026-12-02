@@ -80,7 +80,6 @@ const countryName = (code: string, roamName: string) => COUNTRY_NAMES[code] ?? r
  */
 const SPLIT_LOCATIONS: Record<string, { code: string; name: string }[]> = {
   AN: [
-    { code: "AW", name: "Aruba" },
     { code: "BQ-BO", name: "Bonaire" },
     { code: "CW", name: "Curaçao" },
     { code: "BQ-SA", name: "Saba" },
@@ -127,7 +126,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v5"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v6"], { revalidate: 3600, tags: ["catalog"] });
 
 // Catalog loading state shared by everything in this server process. Pages and
 // API routes are bundled separately, so a plain module variable would give each
