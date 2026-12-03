@@ -128,6 +128,20 @@ Two half-sheet flyers (5.5 by 8.5 inches) in `marketing/flyers/` advertise the s
 - **Print:** the files have no bleed, so a home printer leaves its usual white edge. Both QR codes were tested with a decoder at the size printed (about 2.3 inches).
 - **Rebuild:** edit `marketing/flyers/source/flyer.html`, then run `node marketing/flyers/source/render.js` from the repo root. It needs Playwright with Chromium, which isn't a dependency of the site.
 
+## Business cards
+
+US business cards in `marketing/business-cards/`, horizontal (3.5 by 2 inches) and vertical (2 by 3.5 inches). Both QR versions share the front; the back has the travel logo QR code or the eSIM QR code from `marketing/qr/`.
+
+| Front | Back, travel logo | Back, eSIM artwork |
+| --- | --- | --- |
+| <img src="marketing/business-cards/card-front.png" alt="Business card front" width="220"> | <img src="marketing/business-cards/card-travel-logo-back.png" alt="Business card back with the travel logo QR code" width="220"> | <img src="marketing/business-cards/card-esim-back.png" alt="Business card back with the eSIM QR code" width="220"> |
+| <img src="marketing/business-cards/card-vertical-front.png" alt="Vertical business card front" width="126"> | <img src="marketing/business-cards/card-vertical-travel-logo-back.png" alt="Vertical business card back with the travel logo QR code" width="126"> | <img src="marketing/business-cards/card-vertical-esim-back.png" alt="Vertical business card back with the eSIM QR code" width="126"> |
+
+- **Files:** `card-<name>.pdf` is for a print shop: page 1 is the front and page 2 the back, at 3.75 by 2.25 inches with a 0.125 inch bleed, and text stays at least 0.15 inch inside the trim. `card-<name>-10up-letter.pdf` is for home printing: page 1 has ten fronts and page 2 ten backs on US Letter, in the standard 2 by 5 business card layout (0.75 inch side margins, 0.5 inch top and bottom) with crop marks in the margins. It fits perforated card sheets with that layout, such as Avery 8371, or plain card stock cut along the marks. Print page 2 on the back of page 1; every card on a sheet is the same, so the fronts and backs line up either way the sheet is flipped. The PNGs are previews at 600 pixels per inch.
+- **Vertical files:** `card-vertical-<name>.pdf` (2.25 by 3.75 inches with bleed) and `card-vertical-<name>-10up-letter.pdf` follow the same rules. On the Letter sheet each card is turned sideways to fit the same 2 by 5 layout, so the same card sheets work. Print duplex with **flip on long edge** so the tops of the fronts and backs line up.
+- **Copy:** front: the logo, "eSIM by All Trips Considered", "Arrive connected. Skip the roaming bill." and the eSIM artwork on brand green. Back: the QR code with the address below it, "Scan to find your plan", 170+ countries and territories, and the support email. Both QR codes were tested with a decoder at the size printed (about 1.55 inches wide).
+- **Rebuild:** edit `marketing/business-cards/source/render.js`, then run `node marketing/business-cards/source/render.js` from the repo root. It needs Playwright with Chromium and the Inter font installed.
+
 ## Claude Code agents
 
 Three on-demand agents live in `.claude/agents/`. They report and recommend; they never change code or place orders.

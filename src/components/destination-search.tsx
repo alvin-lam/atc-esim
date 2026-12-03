@@ -328,7 +328,7 @@ export function DestinationSearch({
                   {entry.code ? flagEmoji(entry.code) : "🌐"}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
+                  <span className="line-clamp-2 block leading-snug font-medium">
                     <Highlight text={entry.label} term={term} />
                   </span>
                   {(via || entry.hint) && (

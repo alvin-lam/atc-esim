@@ -136,7 +136,7 @@ function PlansMenu() {
               <Link
                 href={l.href}
                 onClick={close}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-brand-soft focus-visible:bg-brand-soft focus-visible:outline-none"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-brand-soft focus-visible:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
               >
                 <span aria-hidden className="text-lg">
                   {l.icon}
@@ -241,7 +241,7 @@ function MobileMenu() {
 /** The header's main navigation. `cart` is the cart button, shown at every width. */
 export function SiteNav({ cart }: { cart: ReactNode }) {
   return (
-    <nav aria-label="Main" className="flex items-center gap-2 lg:gap-4">
+    <nav aria-label="Main" className="flex items-center gap-2 max-[359px]:gap-1.5 lg:gap-4">
       <div className="hidden items-center gap-1 md:flex lg:gap-4">
         <PlansMenu />
         {PAGE_LINKS.map((l) => (

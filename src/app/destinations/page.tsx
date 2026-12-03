@@ -43,8 +43,8 @@ export default async function DestinationsPage() {
                   className="flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 hover:border-ink/25"
                 >
                   <span className="flag text-2xl">{flagEmoji(d.code)}</span>
-                  <span className="flex-1 truncate font-medium">{d.name}</span>
-                  <span className="text-sm text-muted">from {formatPrice(d.fromCents)}</span>
+                  <span className="min-w-0 flex-1 leading-snug font-medium">{d.name}</span>
+                  <span className="shrink-0 text-sm text-muted">from {formatPrice(d.fromCents)}</span>
                 </Link>
               </li>
             ))}

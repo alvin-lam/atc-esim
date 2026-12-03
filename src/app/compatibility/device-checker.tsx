@@ -133,7 +133,7 @@ export function DeviceChecker() {
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder={`Search ${brand} models, e.g. ${PLACEHOLDER[brand] ?? "Razr"}`}
+        placeholder={`e.g. ${PLACEHOLDER[brand] ?? "Razr"}`}
         aria-label={`Search ${brand} models`}
         className="mt-4 w-full rounded-xl border border-line bg-paper px-4 py-3 outline-none focus:border-brand focus:bg-card focus:ring-4 focus:ring-brand/10"
       />

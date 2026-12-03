@@ -102,10 +102,11 @@ export default async function Home() {
           sizes="300px"
           className="pointer-events-none absolute top-1/2 right-6 hidden -translate-y-1/2 rotate-[4deg] drop-shadow-[0_20px_28px_rgba(14,90,75,0.28)] select-none xl:block"
         />
-        {/* Each half stays whole, so on narrow phones it wraps at the dot. */}
-        <p className="mb-4 inline-flex flex-wrap gap-x-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
+        {/* Each half stays whole. Under 380 px the halves stack, so the pill fits the text. */}
+        <p className="mb-4 inline-flex flex-wrap gap-x-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand max-[379px]:flex-col max-[379px]:rounded-2xl">
           <span className="whitespace-nowrap">
-            {destinations.length} Countries and Territories ·
+            {destinations.length} Countries and Territories
+            <span className="max-[379px]:hidden"> ·</span>
           </span>
           <span className="whitespace-nowrap">
             plans from {formatPrice(lowest)}
@@ -153,11 +154,11 @@ export default async function Home() {
             <li key={d.code}>
               <Link
                 href={`/country/${d.code.toLowerCase()}`}
-                className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm"
+                className="flex h-full items-center gap-3 rounded-2xl border border-line bg-card p-3 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm sm:p-4"
               >
-                <span className="flag text-3xl">{flagEmoji(d.code)}</span>
+                <span className="flag text-2xl sm:text-3xl">{flagEmoji(d.code)}</span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{d.name}</span>
+                  <span className="block leading-snug font-medium">{d.name}</span>
                   <span className="text-sm text-muted">
                     from {formatPrice(d.fromCents)}
                   </span>

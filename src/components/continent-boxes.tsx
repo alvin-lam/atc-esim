@@ -42,8 +42,10 @@ function ContinentBox({ group }: { group: ContinentGroup }) {
       <span>
         <span className="block font-semibold">{group.name}</span>
         <span className="block text-sm text-muted">
-          {count} {count === 1 ? "region" : "regions"} · from{" "}
-          {formatPrice(from)}
+          {count} {count === 1 ? "region" : "regions"}
+        </span>
+        <span className="block text-sm text-muted">
+          from {formatPrice(from)}
         </span>
       </span>
     </>
@@ -78,9 +80,9 @@ function ContinentBox({ group }: { group: ContinentGroup }) {
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="mx-0 mt-auto mb-0 max-h-[85vh] w-full max-w-none rounded-t-3xl bg-paper p-5 text-ink shadow-xl backdrop:bg-black/40 sm:m-auto sm:max-w-3xl sm:rounded-3xl sm:p-6"
+        className="mx-0 mt-auto mb-0 max-h-[85vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-paper p-5 text-ink shadow-xl backdrop:bg-black/40 open:flex sm:m-auto sm:w-[calc(100%-3rem)] sm:max-w-3xl sm:rounded-3xl sm:p-6"
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span
               className="grid size-10 place-items-center rounded-xl bg-brand-soft text-xl"
@@ -106,7 +108,7 @@ function ContinentBox({ group }: { group: ContinentGroup }) {
             ×
           </button>
         </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="-mx-1 grid min-h-0 grid-cols-1 gap-3 overflow-y-auto overscroll-contain px-1 pb-1 sm:grid-cols-2">
           {group.regions.map((r) => (
             <li key={r.slug}>
               <Link

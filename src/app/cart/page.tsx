@@ -112,7 +112,7 @@ export default function CartPage() {
               <span className="flag text-3xl">
                 {plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] sm:basis-0">
                 <Link
                   href={`/plan/${plan.code}`}
                   className="font-medium hover:underline"

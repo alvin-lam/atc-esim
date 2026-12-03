@@ -35,12 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
               <Link
                 href="/"
-                className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-semibold tracking-tight sm:text-lg"
+                className="flex min-w-0 items-center gap-2.5 text-base leading-tight font-semibold tracking-tight max-[359px]:gap-2 sm:text-lg"
               >
-                <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10 shrink-0" />
+                <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10 shrink-0 max-[359px]:size-8" />
                 {/* Two lines: the business name, then "eSIM". */}
-                {/* The name stays on one line; it steps down a size on the narrowest phones to fit. */}
-                <span className="min-w-0 max-[389px]:text-[15px]">
+                {/* The name stays on one line; it steps down in size on the narrowest phones to fit. */}
+                <span className="min-w-0 max-[389px]:text-[15px] max-[359px]:text-[13px]">
                   <span className="block whitespace-nowrap">{STORE_NAME.replace(/\s*eSIM$/i, "")}</span>
                   {/eSIM$/i.test(STORE_NAME) && <span className="block">eSIM</span>}
                 </span>

@@ -374,6 +374,12 @@ function mayHaveShape(code: string): boolean {
 const MIN_PLACE_AREA = 40;
 
 /**
+ * Places large enough to pass MIN_PLACE_AREA whose outline is still too coarse
+ * to read as a place at country zoom (Gibraltar draws as a rough wedge).
+ */
+const NO_COUNTRY_MAP = new Set(["GI"]);
+
+/**
  * The pieces of a parent country's outline that belong to a place in PART_OF:
  * each piece goes to the nearest of that parent's listed places, within about
  * 1.7 degrees, so Saba and St. Eustatius don't share an island.
@@ -461,7 +467,7 @@ export async function countrySvg(
   detail: MapDetail = "standard",
 ): Promise<string | null> {
   const high = detail === "high";
-  if (!mayHaveShape(place.code)) return null;
+  if (!mayHaveShape(place.code) || NO_COUNTRY_MAP.has(place.code)) return null;
   const fine = await loadShapes10();
   const own = fine.find((s) => s.code === place.code);
   const part = own ? undefined : partFeature(place.code, place.name, fine);
