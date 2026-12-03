@@ -89,9 +89,9 @@ const REGION_NAMES: Record<string, string> = {
   "China mainland & Japan & South Korea": "China, Japan & South Korea",
   "Singapore & Malaysia & Thailand": "Singapore, Malaysia & Thailand",
   // Asia plans share one pattern. The counts match each region's country list.
-  "Asia (7 areas)": "Asia (7 Countries & Territories)",
-  "Asia (12 areas)": "Asia (12 Countries & Territories)",
-  "Asia-20": "Asia (20 Countries & Territories)",
+  "Asia (7 areas)": "Asia (7 Countries)",
+  "Asia (12 areas)": "Asia (12 Countries)",
+  "Asia-20": "Asia (20 Countries)",
 };
 
 const countryName = (code: string, roamName: string) =>
@@ -228,7 +228,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v12"], {
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v13"], {
   revalidate: 3600,
   tags: ["catalog"],
 });
