@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart";
 import { CartLink } from "@/components/cart-link";
 import { BackToTop } from "@/components/back-to-top";
+import { SiteNav } from "@/components/site-nav";
 import { SITE_NAME, STORE_NAME } from "@/lib/config";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -44,24 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   {/eSIM$/i.test(STORE_NAME) && <span className="block">eSIM</span>}
                 </span>
               </Link>
-              <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
-                <Link href="/destinations" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
-                  Destinations
-                </Link>
-                <Link href="/#regions" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
-                  Regional
-                </Link>
-                <Link href="/#global" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink lg:block">
-                  Global
-                </Link>
-                <Link href="/#how" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:block">
-                  How it works
-                </Link>
-                <Link href="/faq" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
-                  FAQ
-                </Link>
-                <CartLink />
-              </nav>
+              <SiteNav cart={<CartLink />} />
             </div>
           </header>
           <main className="flex-1">{children}</main>
@@ -78,17 +62,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <p>Prices in USD. Your phone must be unlocked and eSIM-compatible.</p>
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                <Link href="/faq" className="hover:text-ink">
-                  FAQ
-                </Link>
                 <Link href="/compatibility" className="hover:text-ink">
                   Compatibility
                 </Link>
                 <Link href="/install-guide" className="hover:text-ink">
                   Install Guide
-                </Link>
-                <Link href="/find-my-esim" className="hover:text-ink">
-                  Find My eSIM
                 </Link>
                 <Link href="/contact" className="hover:text-ink">
                   Contact Us
