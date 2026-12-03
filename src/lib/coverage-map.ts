@@ -1,6 +1,7 @@
 import "server-only";
 import {
   geoArea,
+  geoBounds,
   geoCentroid,
   geoDistance,
   geoEqualEarth,
@@ -304,4 +305,190 @@ function shapePath(d: string, s: Shape, covered: Map<string, string>): string {
   const status = s.code && covered.has(s.code) ? "c" : "n";
   const fill = status === "c" ? COLORS.covered : COLORS.land;
   return `<path d="${d}" fill="${fill}" data-n="${esc(name)}" data-s="${status}"/>`;
+}
+
+// ---- One country or territory ----
+
+/**
+ * Country maps use Natural Earth 1:10m outlines where detail matters (small
+ * places, and every zoomed-in version). The file is large, so it is loaded only
+ * when a country map is drawn.
+ */
+let shapes10: Promise<Shape[]> | undefined;
+const loadShapes10 = () =>
+  (shapes10 ??= import("world-atlas/countries-10m.json").then((m) =>
+    withCodes(load(m.default).map(rewound)),
+  ));
+
+/**
+ * A few 1:10m outlines (the Maldives) are wound the wrong way, which makes a map
+ * fill everything outside them. A polygon covering more than half the globe is
+ * turned back the right way.
+ */
+function rewound(f: CountryFeature): CountryFeature {
+  const g = f.geometry;
+  if (g.type !== "Polygon" && g.type !== "MultiPolygon") return f;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  const fixed = polys.map((rings) =>
+    geoArea({ type: "Polygon", coordinates: rings }) > 2 * Math.PI
+      ? rings.map((r) => [...r].reverse())
+      : rings,
+  );
+  return {
+    ...f,
+    geometry:
+      g.type === "Polygon"
+        ? { type: "Polygon", coordinates: fixed[0] }
+        : { type: "MultiPolygon", coordinates: fixed },
+  };
+}
+
+/** Places with no outline of their own, drawn as part of another country's. */
+const PART_OF: Record<string, string> = {
+  GF: "FR",
+  GP: "FR",
+  MQ: "FR",
+  RE: "FR",
+  "BQ-BO": "NL",
+  "BQ-SA": "NL",
+  "BQ-SE": "NL",
+};
+POINTS.GF ??= [-53.1, 3.9]; // French Guiana
+/** Only in the 1:10m outlines. */
+const ONLY_IN_10M = new Set(["GI"]);
+
+/** True when the map data may have an outline for this place (see `countrySvg`). */
+function mayHaveShape(code: string): boolean {
+  return IN_50.has(code) || ONLY_IN_10M.has(code) || code in PART_OF;
+}
+
+/**
+ * A place drawn smaller than this (square pixels) isn't worth a map: the
+ * Maldives' atolls, or Vatican City, which the map data stores as a line.
+ */
+const MIN_PLACE_AREA = 40;
+
+/**
+ * The pieces of a parent country's outline that belong to a place in PART_OF:
+ * each piece goes to the nearest of that parent's listed places, within about
+ * 1.7 degrees, so Saba and Sint Eustatius don't share an island.
+ */
+function partFeature(
+  code: string,
+  name: string,
+  shapes: Shape[],
+): CountryFeature | undefined {
+  const parent = shapes.find((s) => s.code === PART_OF[code]);
+  if (!parent || !POINTS[code]) return undefined;
+  const g = parent.feature.geometry;
+  const polys =
+    g.type === "MultiPolygon"
+      ? g.coordinates
+      : g.type === "Polygon"
+        ? [g.coordinates]
+        : [];
+  const siblings = Object.keys(PART_OF).filter(
+    (c) => PART_OF[c] === PART_OF[code] && POINTS[c],
+  );
+  const keep = polys.filter((coords) => {
+    const centre = geoCentroid({ type: "Polygon", coordinates: coords });
+    const nearest = siblings.reduce((a, b) =>
+      geoDistance(centre, POINTS[b]) < geoDistance(centre, POINTS[a]) ? b : a,
+    );
+    return nearest === code && geoDistance(centre, POINTS[code]) < 0.03;
+  });
+  if (!keep.length) return undefined;
+  return {
+    type: "Feature",
+    properties: { name },
+    geometry: { type: "MultiPolygon", coordinates: keep },
+  };
+}
+
+/**
+ * A Mercator projection centred on one place with some of its neighbors around
+ * it. Overseas parts are left out of the frame (see `mainland`), a frame that
+ * crosses the 180th meridian (New Zealand, Fiji) is rotated to stay in one
+ * piece, and very small places get a minimum frame.
+ */
+function countryProjection(land: CountryFeature): {
+  projection: GeoProjection;
+  span: number;
+} {
+  const { width, height } = MAP_SIZE.zoom;
+  const [[x0, y0], [x1raw, y1]] = geoBounds(mainland(land));
+  const x1 = x1raw < x0 ? x1raw + 360 : x1raw;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const dx = Math.max((x1 - x0) * 1.6, 0.12) / 2;
+  const dy = Math.max((y1 - y0) * 1.6, 0.07) / 2;
+  const frame: Feature = {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "MultiPoint",
+      coordinates: [
+        [cx - dx, Math.max(-85, cy - dy)],
+        [cx + dx, Math.min(85, cy + dy)],
+      ],
+    },
+  };
+  const pad = 20;
+  const projection = geoMercator()
+    .rotate([-cx, 0])
+    .fitExtent(
+      [
+        [pad, pad],
+        [width - pad, height - pad],
+      ],
+      frame,
+    )
+    .clipExtent([
+      [0, 0],
+      [width, height],
+    ]);
+  return { projection, span: dx * 2 };
+}
+
+/** The map for a country or territory page, or null when there's no outline for it. */
+export async function countrySvg(
+  place: Covered,
+  detail: MapDetail = "standard",
+): Promise<string | null> {
+  const high = detail === "high";
+  if (!mayHaveShape(place.code)) return null;
+  const fine = await loadShapes10();
+  const own = fine.find((s) => s.code === place.code);
+  const part = own ? undefined : partFeature(place.code, place.name, fine);
+  const feature = own?.feature ?? part;
+  if (!feature) return null;
+
+  const { projection, span } = countryProjection(feature);
+  if (geoPath(projection).area(feature) < MIN_PLACE_AREA) return null;
+  // Large countries look the same with lighter outlines at normal size.
+  const shapes = high || span < 12 ? fine : SHAPES_50;
+  // Small places need finer coordinates to keep their shape.
+  const path = geoPath(projection).digits(high || span < 2 ? 1 : 0);
+  const covered = new Map(own ? [[place.code, place.name]] : []);
+  // The place itself is drawn last, so a country around it (Italy around San
+  // Marino and Vatican City) can't cover it.
+  let land = shapes
+    .filter((s) => s.code !== place.code)
+    .map((s) => shapePath(path(s.feature) ?? "", s, covered))
+    .join("");
+  if (own) land += shapePath(path(own.feature) ?? "", own, covered);
+  if (part) {
+    const d = path(part);
+    if (d)
+      land += `<path d="${d}" fill="${COLORS.covered}" data-n="${esc(place.name)}" data-s="c"/>`;
+  }
+  const { width, height } = MAP_SIZE.zoom;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">` +
+    `<rect width="${width}" height="${height}" fill="${COLORS.sea}"/>` +
+    (high
+      ? `<g stroke="${COLORS.border}" stroke-width="1" stroke-linejoin="round">${land.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')}</g>`
+      : `<g stroke="${COLORS.border}" stroke-width="0.8" stroke-linejoin="round">${land}</g>`) +
+    `</svg>`
+  );
 }

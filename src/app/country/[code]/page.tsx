@@ -12,6 +12,8 @@ import { PlanGrid } from "@/components/plan-grid";
 import { IpRouteNote } from "@/components/ip-route-note";
 import { JsonLd } from "@/components/json-ld";
 import { countrySeo } from "@/lib/seo-content";
+import { CoverageMap } from "@/components/coverage-map";
+import { countrySvg } from "@/lib/coverage-map";
 import { pageMeta } from "@/lib/seo";
 
 /** Rebuild this page from the catalog at most once an hour. */
@@ -43,6 +45,8 @@ export default async function CountryPage({
   const seo = await countrySeo(code);
   const upper = code.toUpperCase();
   const formerAntilles = FORMER_ANTILLES.some((s) => s.code === upper);
+  // Some places are too small for the map data to draw (see countrySvg).
+  const hasMap = (await countrySvg({ code: upper, name })) !== null;
   const antillesNetworks = formerAntilles
     ? networksByPlanGroup(regional, upper)
     : "";
@@ -164,6 +168,21 @@ export default async function CountryPage({
           initialLimit={local.length + regional.length > 15 ? 12 : undefined}
         />
       </section>
+
+      {hasMap && (
+        <section className="mt-12">
+          <h2 className="mb-4 text-xl font-semibold tracking-tight">
+            Map of {name}
+          </h2>
+          <CoverageMap
+            src={`/country/${code.toLowerCase()}/coverage.svg`}
+            covered={[{ code: upper, name }]}
+            mode="zoom"
+            alt={`Map of ${name} and its neighbors`}
+            single
+          />
+        </section>
+      )}
     </div>
   );
 }

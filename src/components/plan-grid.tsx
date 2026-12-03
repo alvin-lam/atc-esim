@@ -112,8 +112,8 @@ export function PlanGrid({
     for (const p of plans) count[planGroup(p)]++;
     return count;
   }, [plans]);
-  const showCoverage =
-    !!coverageFor && Object.values(groups).filter(Boolean).length > 1;
+  // Shown on every country page, even when all its plans are of one kind.
+  const showCoverage = !!coverageFor;
   const inCoverage = useMemo(
     () => plans.filter((p) => coverage === "all" || planGroup(p) === coverage),
     [plans, coverage],
@@ -300,7 +300,7 @@ export function PlanGrid({
               }))}
           />
         )}
-        {!helping && dayOptions.length > 2 && (
+        {!helping && (
           <Menu
             label="Days"
             value={daysActive}
@@ -312,7 +312,7 @@ export function PlanGrid({
             options={dayOptions}
           />
         )}
-        {!helping && dataOptions.length > 2 && (
+        {!helping && (
           <Menu
             label="Data"
             value={dataActive}

@@ -16,10 +16,16 @@ export function CoverageMap({
   src,
   covered,
   mode,
+  alt,
+  single = false,
 }: {
   src: string;
   covered: Covered[];
   mode: MapMode;
+  /** Replaces the default "Map highlighting the N countries this plan covers". */
+  alt?: string;
+  /** A map of one country or territory: no notes about places off the map. */
+  single?: boolean;
 }) {
   const missing = covered.length - mappedCount(covered);
   const small = zoomOnly(covered, mode);
@@ -38,7 +44,10 @@ export function CoverageMap({
         interactive
         width={MAP_SIZE[mode].width}
         height={MAP_SIZE[mode].height}
-        alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}
+        alt={
+          alt ??
+          `${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`
+        }
       />
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
         <span className="flex items-center gap-2">
@@ -48,7 +57,7 @@ export function CoverageMap({
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
         </span>
-        {(small.length > 0 || missing > 0) && (
+        {!single && (small.length > 0 || missing > 0) && (
           <span className="basis-full text-xs">
             {small.length > 0 &&
               `${small.length} small covered ${small.length === 1 ? "place" : "places"}${
