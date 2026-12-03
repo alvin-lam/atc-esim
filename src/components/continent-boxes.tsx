@@ -9,7 +9,8 @@ export type ContinentGroup = { name: string; icon: string; regions: Region[] };
 
 /**
  * One box per continent. Clicking a box opens a pop-up (a modal <dialog>) with
- * that continent's regional plans. The dialogs stay in the page while closed,
+ * that continent's regional plans, or, when it has only one region, that
+ * region's page. The dialogs stay in the page while closed,
  * so search engines still see every region link.
  */
 export function ContinentBoxes({ groups }: { groups: ContinentGroup[] }) {
@@ -28,27 +29,46 @@ function ContinentBox({ group }: { group: ContinentGroup }) {
   const count = group.regions.length;
   const id = `continent-${group.name.toLowerCase().replace(/\W+/g, "-")}`;
 
+  const boxClass =
+    "flex h-full w-full flex-col items-start gap-3 rounded-2xl border border-line bg-card p-4 text-left transition hover:border-ink/25 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none";
+  const face = (
+    <>
+      <span
+        className="grid size-12 place-items-center rounded-xl bg-brand-soft text-2xl"
+        aria-hidden
+      >
+        {group.icon}
+      </span>
+      <span>
+        <span className="block font-semibold">{group.name}</span>
+        <span className="block text-sm text-muted">
+          {count} {count === 1 ? "region" : "regions"} · from{" "}
+          {formatPrice(from)}
+        </span>
+      </span>
+    </>
+  );
+
+  // With only one region there is nothing to choose, so the box opens that
+  // region's page directly.
+  if (count === 1)
+    return (
+      <li>
+        <Link href={`/region/${group.regions[0].slug}`} className={boxClass}>
+          {face}
+        </Link>
+      </li>
+    );
+
   return (
     <li>
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
         aria-haspopup="dialog"
-        className="flex h-full w-full flex-col items-start gap-3 rounded-2xl border border-line bg-card p-4 text-left transition hover:border-ink/25 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        className={boxClass}
       >
-        <span
-          className="grid size-12 place-items-center rounded-xl bg-brand-soft text-2xl"
-          aria-hidden
-        >
-          {group.icon}
-        </span>
-        <span>
-          <span className="block font-semibold">{group.name}</span>
-          <span className="block text-sm text-muted">
-            {count} {count === 1 ? "region" : "regions"} · from{" "}
-            {formatPrice(from)}
-          </span>
-        </span>
+        {face}
       </button>
 
       <dialog
