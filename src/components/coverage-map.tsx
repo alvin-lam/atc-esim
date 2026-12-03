@@ -1,5 +1,5 @@
 import {
-  hasSmallCovered,
+  hasDots,
   mappedCount,
   MAP_SIZE,
   zoomOnly,
@@ -22,11 +22,11 @@ export function CoverageMap({
   covered: Covered[];
   mode: MapMode;
 }) {
-  const smallShown = hasSmallCovered(covered, mode);
+  const dotsShown = hasDots(covered, mode);
   const missing = covered.length - mappedCount(covered);
   const small = zoomOnly(covered, mode);
   // Name a couple of well-known examples when they're among them.
-  const WELL_KNOWN = ["SG", "HK", "MT", "BH", "MU", "LU"];
+  const WELL_KNOWN = ["SG", "BH", "MU", "LU"];
   const examples = small
     .filter((c) => WELL_KNOWN.includes(c.code))
     .sort((a, b) => WELL_KNOWN.indexOf(a.code) - WELL_KNOWN.indexOf(b.code))
@@ -43,10 +43,15 @@ export function CoverageMap({
         alt={`${mode === "world" ? "World map" : "Map"} highlighting the ${covered.length} countries this plan covers`}
       />
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
-        {/* Small covered places use a second colour; both count as covered. */}
+        {/* Microstates, Hong Kong and Macao are marked with a dot; both mean covered. */}
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-brand" />
-          {smallShown && <span aria-hidden className="-ml-1 size-3 rounded-sm bg-accent" />}
+          {dotsShown && (
+            <span
+              aria-hidden
+              className="-ml-1 size-2.5 rounded-full bg-brand ring-1 ring-white"
+            />
+          )}
           Covered
         </span>
         <span className="flex items-center gap-2">

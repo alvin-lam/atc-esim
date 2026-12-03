@@ -41,16 +41,16 @@ const COLORS = {
   sea: "#eaf1f4",
   land: "#e2ded5",
   covered: "#0e5a4b",
-  /** Small covered countries and territories, so they stand out from large ones. */
-  small: "#e9a83a",
   border: "#ffffff",
 };
 
 /**
- * A covered shape drawn smaller than this (square pixels at normal size) counts
- * as a small country or territory and gets the alternative colour.
+ * Places too small to see at normal size that get a dot when covered: Europe's
+ * microstates, plus Hong Kong and Macao. Other small places get no dot.
  */
-const SMALL_AREA: Record<MapMode, number> = { world: 40, zoom: 150 };
+const DOT_PLACES = ["AD", "LI", "MC", "MT", "SM", "VA", "HK", "MO"];
+/** Dot radius in map pixels. The zoomed-in map is enlarged, so its dots start smaller. */
+const DOT_RADIUS: Record<MapMode, number> = { world: 3.2, zoom: 5 };
 
 /** English country names for shapes that aren't covered, shown on hover. */
 countries.registerLocale(en);
@@ -274,21 +274,14 @@ export function coverageSvg(
 
   let background: string;
   let land: string;
+  let dots: string;
 
   if (mode === "world") {
     background = `<path d="${WORLD_SPHERE}" fill="${COLORS.sea}"/>`;
     const shapes = high ? SHAPES_50 : SHAPES_110;
     const paths = high ? worldPathsDetailed() : WORLD_PATHS;
-    land = shapes
-      .map((s, i) =>
-        shapePath(
-          paths[i],
-          s,
-          names,
-          WORLD_PATH.area(s.feature) < SMALL_AREA.world,
-        ),
-      )
-      .join("");
+    land = shapes.map((s, i) => shapePath(paths[i], s, names)).join("");
+    dots = dotMarks(covered, WORLD_PROJECTION, mode, high);
   } else {
     const projection = zoomProjection(covered);
     // Whole pixels are plenty at normal size and keep the file small; the
@@ -296,13 +289,9 @@ export function coverageSvg(
     const path = geoPath(projection).digits(high ? 1 : 0);
     background = `<rect width="${width}" height="${height}" fill="${COLORS.sea}"/>`;
     land = SHAPES_50.map((s) =>
-      shapePath(
-        path(s.feature) ?? "",
-        s,
-        names,
-        path.area(s.feature) < SMALL_AREA.zoom,
-      ),
+      shapePath(path(s.feature) ?? "", s, names),
     ).join("");
+    dots = dotMarks(covered, projection, mode, high);
   }
 
   return (
@@ -312,50 +301,66 @@ export function coverageSvg(
       ? // Borders keep a constant on-screen width when enlarged.
         `<g stroke="${COLORS.border}" stroke-width="1" stroke-linejoin="round">${land.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')}</g>`
       : `<g stroke="${COLORS.border}" stroke-width="${mode === "world" ? 0.5 : 0.8}" stroke-linejoin="round">${land}</g>`) +
+    dots +
     `</svg>`
   );
 }
 
-/**
- * One country shape. data-n (name) and data-s (status: c = covered, s = small
- * covered country or territory, n = not covered) let the page show a label on
- * hover or tap.
- */
-function shapePath(
-  d: string,
-  s: Shape,
-  covered: Map<string, string>,
-  small: boolean,
+/** Where a covered dot place sits, as [longitude, latitude]. */
+function dotAt(code: string): [number, number] | undefined {
+  if (POINTS[code]) return POINTS[code];
+  const shape = SHAPES_50.find((s) => s.code === code);
+  return shape ? (geoCentroid(shape.feature) as [number, number]) : undefined;
+}
+
+/** Covered places in DOT_PLACES that land inside the frame. */
+function dotPlaces(
+  covered: Covered[],
+  projection: GeoProjection,
+  mode: MapMode,
+): { c: Covered; x: number; y: number }[] {
+  const { width, height } = MAP_SIZE[mode];
+  return covered.flatMap((c) => {
+    if (!DOT_PLACES.includes(c.code)) return [];
+    const at = dotAt(c.code);
+    const xy = at && projection(at);
+    if (!xy || xy[0] < 0 || xy[1] < 0 || xy[0] > width || xy[1] > height)
+      return [];
+    return [{ c, x: xy[0], y: xy[1] }];
+  });
+}
+
+/** Dots, with a name and status for the hover and tap label like country shapes. */
+function dotMarks(
+  covered: Covered[],
+  projection: GeoProjection,
+  mode: MapMode,
+  high: boolean,
 ): string {
+  const r = DOT_RADIUS[mode] * (high ? 0.4 : 1);
+  return dotPlaces(covered, projection, mode)
+    .map(
+      ({ c, x, y }) =>
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${COLORS.covered}" stroke="${COLORS.border}" stroke-width="1.2"${high ? ' vector-effect="non-scaling-stroke"' : ""} data-n="${esc(c.name)}" data-s="c"/>`,
+    )
+    .join("");
+}
+
+/**
+ * One country shape. data-n (name) and data-s (status: c = covered, n = not
+ * covered) let the page show a label on hover or tap.
+ */
+function shapePath(d: string, s: Shape, covered: Map<string, string>): string {
   if (!d) return "";
   const name = (s.code && covered.get(s.code)) || shapeName(s);
-  const status = s.code && covered.has(s.code) ? (small ? "s" : "c") : "n";
-  const fill =
-    status === "c"
-      ? COLORS.covered
-      : status === "s"
-        ? COLORS.small
-        : COLORS.land;
+  const status = s.code && covered.has(s.code) ? "c" : "n";
+  const fill = status === "c" ? COLORS.covered : COLORS.land;
   return `<path d="${d}" fill="${fill}" data-n="${esc(name)}" data-s="${status}"/>`;
 }
 
-/** True when the map draws at least one covered place in the small-country colour. */
-export function hasSmallCovered(covered: Covered[], mode: MapMode): boolean {
-  const codes = new Set(covered.map((c) => c.code));
-  if (mode === "world") {
-    return SHAPES_110.some(
-      (s) =>
-        s.code &&
-        codes.has(s.code) &&
-        WORLD_PATH.area(s.feature) < SMALL_AREA.world,
-    );
-  }
-  const path = geoPath(zoomProjection(covered));
-  return SHAPES_50.some(
-    (s) =>
-      s.code &&
-      codes.has(s.code) &&
-      path.area(s.feature) > 0 &&
-      path.area(s.feature) < SMALL_AREA.zoom,
-  );
+/** True when the map draws at least one dot. */
+export function hasDots(covered: Covered[], mode: MapMode): boolean {
+  const projection =
+    mode === "world" ? WORLD_PROJECTION : zoomProjection(covered);
+  return dotPlaces(covered, projection, mode).length > 0;
 }
