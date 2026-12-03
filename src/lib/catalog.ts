@@ -81,6 +81,8 @@ const COUNTRY_NAMES: Record<string, string> = {
   VG: "British Virgin Islands",
   RE: "Réunion",
   AX: "Åland Islands",
+  CD: "Congo, D.R.",
+  CG: "Congo, Rep.",
   BL: "St. Barthélemy",
 };
 /** Our own names for ROAM regions, by ROAM's name. */
@@ -233,7 +235,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v14"], {
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v15"], {
   revalidate: 3600,
   tags: ["catalog"],
 });

@@ -58,6 +58,8 @@ const ALIASES: Record<string, string[]> = {
   NL: ["holland", "amsterdam"],
   CI: ["ivory coast"],
   MK: ["macedonia"],
+  CD: ["democratic republic of the congo", "dr congo", "drc", "kinshasa"],
+  CG: ["republic of the congo", "congo-brazzaville", "brazzaville"],
   SZ: ["swaziland"],
   DE: ["berlin", "munich"],
   MX: ["cancun", "mexico city"],
