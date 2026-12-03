@@ -99,7 +99,8 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "delete",
         q: "Can I delete and reinstall the eSIM, or move it to another phone?",
         a: [
-          "Each eSIM is meant to be installed on one device. Don't delete it from your phone after installing it, because it may not be possible to reinstall it.",
+          "No. Each eSIM can be installed only once, on one device, and it can't be transferred to another phone. Install it on the phone you'll travel with.",
+          "If the eSIM is removed or deleted from your device, it can't be recovered and is considered void. No replacement will be issued, so keep it on your phone until your trip is over.",
         ],
       },
     ],

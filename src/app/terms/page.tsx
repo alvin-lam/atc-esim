@@ -61,8 +61,11 @@ export default function TermsPage() {
             <p>
               You are responsible for making sure your phone or tablet supports
               eSIM and is carrier-unlocked before you buy. An eSIM can be
-              installed on one device. If your device turns out to be locked or
-              not compatible, the refund policy below applies.
+              installed only once, on one device, and can&apos;t be transferred
+              to another device. An eSIM that is removed or deleted from a
+              device can&apos;t be recovered and is void, and no replacement is
+              issued. If your device turns out to be locked or not compatible,
+              the refund policy below applies.
             </p>
           ),
         },
