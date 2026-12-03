@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCatalog, getPlan, isGlobalRegion, SERVED_BY } from "@/lib/catalog";
+import {
+  FORMER_ANTILLES,
+  getCatalog,
+  getPlan,
+  isGlobalRegion,
+  SERVED_BY,
+} from "@/lib/catalog";
 import {
   flagEmoji,
   formatData,
@@ -55,6 +61,10 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           .map(([c, s]) => ({ code: c, name: s.name }))
       : [];
   const alsoNames = alsoIn.map((s) => s.name).join(" and ");
+  // Plans covering the former Netherlands Antilles list its five islands separately.
+  const antilles = FORMER_ANTILLES.filter((s) =>
+    plan.countries.some((c) => c.code === s.code),
+  );
 
   const facts: [string, string][] = [
     ["Data", formatData(plan.dataMb, plan.daily)],
@@ -182,6 +192,24 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
                 </span>
               ))}
               , which use {plan.coverageName}&apos;s networks.
+            </p>
+          )}
+          {antilles.length > 0 && (
+            <p className="mt-3 text-sm text-muted">
+              {antilles.map((s, i) => (
+                <span key={s.code}>
+                  {i > 0 && (i === antilles.length - 1 ? " and " : ", ")}
+                  <Link
+                    href={`/country/${s.code.toLowerCase()}`}
+                    className="text-brand underline underline-offset-2"
+                  >
+                    {s.name}
+                  </Link>
+                </span>
+              ))}{" "}
+              were part of the former Netherlands Antilles. Our network partner
+              still lists them as one area, so they share the network listed for
+              it, and coverage can vary by island.
             </p>
           )}
         </div>

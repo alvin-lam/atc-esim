@@ -125,6 +125,52 @@ export const SERVED_BY: Record<
   },
 };
 
+/** The islands of the former Netherlands Antilles, which ROAM still lists as one area. */
+export const FORMER_ANTILLES = SPLIT_LOCATIONS.AN;
+
+/**
+ * "Regional plans use Chippie and global plans use Digicel or Chippie (4G)",
+ * built from the networks the given plans list for one place.
+ */
+export function networksByPlanGroup(plans: Plan[], code: string): string {
+  const groups: [string, Plan[]][] = [
+    [
+      "regional",
+      plans.filter(
+        (p) => p.kind === "region" && !isGlobalRegion({ name: p.coverageName }),
+      ),
+    ],
+    [
+      "global",
+      plans.filter(
+        (p) => p.kind === "region" && isGlobalRegion({ name: p.coverageName }),
+      ),
+    ],
+  ];
+  const types = new Set<string>();
+  const parts = groups.flatMap(([label, list]) => {
+    const names = [
+      ...new Set(
+        list.flatMap((p) =>
+          (p.countries.find((c) => c.code === code)?.operators ?? []).map(
+            (o) => {
+              const m = o.match(/^(.*?)\s*\((.*)\)$/);
+              if (m) types.add(m[2]);
+              return m ? m[1] : o;
+            },
+          ),
+        ),
+      ),
+    ].sort((a, b) =>
+      a === "Digicel" ? -1 : b === "Digicel" ? 1 : a.localeCompare(b),
+    );
+    return names.length ? [`${label} plans use ${names.join(" or ")}`] : [];
+  });
+  if (!parts.length) return "";
+  const text = parts.join(" and ");
+  return `${text[0].toUpperCase()}${text.slice(1)}${types.size === 1 ? ` (${[...types][0]})` : ""}`;
+}
+
 function toPlan(p: RoamProduct): Plan {
   const isRegion = p.locationNetworkList.length > 1;
   const sell = p.promotionalPriceCents ?? p.retailPriceCents;

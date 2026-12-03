@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCountryPlans, POPULAR } from "@/lib/catalog";
+import {
+  FORMER_ANTILLES,
+  getCountryPlans,
+  networksByPlanGroup,
+  POPULAR,
+} from "@/lib/catalog";
 import { flagEmoji } from "@/lib/format";
 import { PlanGrid } from "@/components/plan-grid";
 import { IpRouteNote } from "@/components/ip-route-note";
@@ -36,6 +41,11 @@ export default async function CountryPage({
     ...new Set(local.flatMap((p) => p.countries[0]?.operators ?? [])),
   ];
   const seo = await countrySeo(code);
+  const upper = code.toUpperCase();
+  const formerAntilles = FORMER_ANTILLES.some((s) => s.code === upper);
+  const antillesNetworks = formerAntilles
+    ? networksByPlanGroup(regional, upper)
+    : "";
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
@@ -64,6 +74,37 @@ export default async function CountryPage({
         <h2 className="text-xl font-semibold tracking-tight">
           Plans for {name}
         </h2>
+        {formerAntilles && (
+          <div className="mt-3 mb-5 rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed">
+            <p className="font-medium">
+              {name} was part of the former Netherlands Antilles
+            </p>
+            <p className="mt-1 text-muted">
+              The Netherlands Antilles was dissolved in 2010, but our network
+              partner still lists it as one area.{" "}
+              {antillesNetworks
+                ? `${antillesNetworks}, and their`
+                : "These plans'"}{" "}
+              coverage details may say Netherlands Antilles instead of {name}.
+              Coverage isn&apos;t listed island by island, so which network you
+              get can vary by island.
+              {upper === "SX" && (
+                <>
+                  {" "}
+                  Sint Maarten is the Dutch side of the island. For the French
+                  side, see{" "}
+                  <Link
+                    href="/country/mf"
+                    className="text-brand underline underline-offset-2"
+                  >
+                    Saint Martin
+                  </Link>
+                  .
+                </>
+              )}
+            </p>
+          </div>
+        )}
         {via && (
           <div className="mt-3 mb-5 rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed">
             <p className="font-medium">
