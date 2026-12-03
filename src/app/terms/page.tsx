@@ -25,7 +25,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms"
-      effective={LEGAL.effective}
+      effective={LEGAL.termsEffective}
       intro={
         <p>
           These terms apply when you use {LEGAL.site} and buy a travel eSIM from{" "}
@@ -140,7 +140,9 @@ export default function TermsPage() {
               <p>
                 If we cannot issue your eSIM after you pay, or we cancel your
                 order, we refund your payment in full automatically, with no
-                restocking fee.
+                restocking fee. If only some of the eSIMs in your order can be
+                issued, we refund the missing ones automatically in the same
+                way.
               </p>
             </>
           ),

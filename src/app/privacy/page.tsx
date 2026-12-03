@@ -25,7 +25,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      effective={LEGAL.effective}
+      effective={LEGAL.privacyEffective}
       intro={
         <p>
           This policy explains what information {LEGAL.business}{" "}

@@ -121,7 +121,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "not-issued",
         q: "What if my eSIM can't be issued?",
         a: [
-          "If we can't issue your eSIM after you pay, we refund your payment in full automatically, with no restocking fee, and the confirmation page shows the status of your refund.",
+          "If we can't issue your eSIM after you pay, or we cancel your order, we refund your payment in full automatically, with no restocking fee. If only some of the eSIMs in your order can be issued, we refund the missing ones the same way. The confirmation page shows the status of your refund.",
         ],
       },
       {
