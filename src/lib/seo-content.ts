@@ -74,7 +74,7 @@ function aggregateProduct(
 }
 
 export async function countrySeo(code: string): Promise<PageSeo | null> {
-  const { name, local, regional } = await getCountryPlans(code);
+  const { name, local, regional, via } = await getCountryPlans(code);
   // The page lists the country's own plans and the regional and global plans that work there.
   const plans = [...local, ...regional];
   if (!name || plans.length === 0) return null;
@@ -98,9 +98,12 @@ export async function countrySeo(code: string): Promise<PageSeo | null> {
     : "";
   const describe = (maxOps: number, tail: string) => {
     const ops = maxOps
-      ? carriers(local.length ? local : regional, maxOps, upper)
+      ? carriers(local.length ? local : regional, maxOps, via?.code ?? upper)
       : [];
     const on = ops.length ? ` on ${ops.join(", ")}` : "";
+    // San Marino and Vatican City are sold Italy plans, and the text says so.
+    if (via)
+      return `Travel eSIM for ${name} from ${from}: ${plans_(local.length, `${via.name} plan`)} that work in ${name}${on}.${tail}`;
     return local.length
       ? `Buy a ${name} travel eSIM from ${from}. ${plans_(local.length, `${name} plan`)}${on}${ip}${
           others ? `, plus ${others}` : ""

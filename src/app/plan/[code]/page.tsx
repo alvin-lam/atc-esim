@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCatalog, getPlan, isGlobalRegion } from "@/lib/catalog";
+import { getCatalog, getPlan, isGlobalRegion, SERVED_BY } from "@/lib/catalog";
 import {
   flagEmoji,
   formatData,
@@ -47,6 +47,15 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
         }
       : { href: `/region/${plan.coverageKey}`, label: plan.coverageName };
 
+  // Italy plans also work in San Marino and Vatican City, which have their own pages.
+  const alsoIn =
+    plan.kind === "country"
+      ? Object.entries(SERVED_BY)
+          .filter(([, s]) => s.via === plan.coverageKey)
+          .map(([c, s]) => ({ code: c, name: s.name }))
+      : [];
+  const alsoNames = alsoIn.map((s) => s.name).join(" and ");
+
   const facts: [string, string][] = [
     ["Data", formatData(plan.dataMb, plan.daily)],
     ["Validity", formatDays(plan.days)],
@@ -54,7 +63,9 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
     [
       "Coverage",
       plan.kind === "country"
-        ? plan.coverageName
+        ? alsoIn.length
+          ? `${plan.coverageName}, plus ${alsoNames}`
+          : plan.coverageName
         : `${plan.countries.length} countries`,
     ],
     ["Activation", "Starts when you connect at your destination"],
@@ -156,6 +167,23 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
               </li>
             ))}
           </ul>
+          {alsoIn.length > 0 && (
+            <p className="mt-3 text-sm text-muted">
+              Also works in{" "}
+              {alsoIn.map((s, i) => (
+                <span key={s.code}>
+                  {i > 0 && (i === alsoIn.length - 1 ? " and " : ", ")}
+                  <Link
+                    href={`/country/${s.code.toLowerCase()}`}
+                    className="text-brand underline underline-offset-2"
+                  >
+                    {s.name}
+                  </Link>
+                </span>
+              ))}
+              , which use {plan.coverageName}&apos;s networks.
+            </p>
+          )}
         </div>
 
         <aside className="h-fit rounded-2xl border border-line bg-card p-6 lg:sticky lg:top-24">

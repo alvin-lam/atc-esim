@@ -28,7 +28,8 @@ export default async function CountryPage({
   params,
 }: PageProps<"/country/[code]">) {
   const { code } = await params;
-  const { name, local, regional } = await getCountryPlans(code);
+  const { name, local, regional, via, alsoServes } =
+    await getCountryPlans(code);
   if (!name || (local.length === 0 && regional.length === 0)) notFound();
 
   const operators = [
@@ -63,12 +64,50 @@ export default async function CountryPage({
         <h2 className="text-xl font-semibold tracking-tight">
           Plans for {name}
         </h2>
+        {via && (
+          <div className="mt-3 mb-5 rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed">
+            <p className="font-medium">
+              <span className="flag mr-1.5" aria-hidden>
+                {flagEmoji(via.code)}
+              </span>
+              {name} uses{" "}
+              <Link
+                href={`/country/${via.code.toLowerCase()}`}
+                className="text-brand underline underline-offset-2"
+              >
+                {via.name}
+              </Link>
+              &apos;s mobile networks
+            </p>
+            <p className="mt-1 text-muted">{via.note}</p>
+          </div>
+        )}
         <p className="mt-1 mb-5 text-muted">
-          {local.length > 0
-            ? regional.length > 0
-              ? `${name}-only plans, plus regional and global plans that also work in ${name}.`
-              : `eSIM plans for ${name}.`
-            : `There's no ${name}-only plan yet, but these regional and global plans work there.`}
+          {via
+            ? `${via.name} plans that work in ${name}. Your eSIM and receipt will show ${via.name}.`
+            : local.length > 0
+              ? regional.length > 0
+                ? `${name}-only plans, plus regional and global plans that also work in ${name}.`
+                : `eSIM plans for ${name}.`
+              : `There's no ${name}-only plan yet, but these regional and global plans work there.`}
+          {alsoServes.length > 0 && (
+            <>
+              {" "}
+              {name} plans also work in{" "}
+              {alsoServes.map((s, i) => (
+                <span key={s.code}>
+                  {i > 0 && (i === alsoServes.length - 1 ? " and " : ", ")}
+                  <Link
+                    href={`/country/${s.code.toLowerCase()}`}
+                    className="text-brand underline underline-offset-2"
+                  >
+                    {s.name}
+                  </Link>
+                </span>
+              ))}
+              .
+            </>
+          )}
         </p>
         {local.some((p) => p.ipRoute) && (
           <div className="mb-6">
@@ -78,7 +117,9 @@ export default async function CountryPage({
         {/* One list: the country's own plans first at equal prices, then regional and global ones. */}
         <PlanGrid
           plans={[...local, ...regional]}
-          coverageFor={{ code: code.toUpperCase(), name }}
+          // On a San Marino or Vatican City page the cards are Italy plans, so they
+          // don't get the "<country> only" label.
+          coverageFor={via ? undefined : { code: code.toUpperCase(), name }}
           initialLimit={local.length + regional.length > 15 ? 12 : undefined}
         />
       </section>

@@ -40,6 +40,7 @@ const ALIASES: Record<string, string[]> = {
   CN: ["china", "beijing", "shanghai"],
   HK: ["hong kong"],
   TW: ["taiwan", "taipei"],
+  VA: ["vatican", "holy see", "st peter's", "sistine chapel"],
   MO: ["macau", "macao"],
   JP: ["tokyo", "osaka", "kyoto"],
   FR: ["paris"],

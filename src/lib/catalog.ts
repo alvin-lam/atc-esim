@@ -20,7 +20,11 @@ export type Plan = {
   daily: boolean;
   speed: string;
   countries: { code: string; name: string; operators: string[] }[];
-  voice: { inboundMinutes: number; outboundMinutes: number; smsCount: number } | null;
+  voice: {
+    inboundMinutes: number;
+    outboundMinutes: number;
+    smsCount: number;
+  } | null;
   /**
    * Set only in countries where ROAM sells both versions of a plan: "hk" for the
    * standard plan (routed through Hong Kong), "local" for the "(nonhkip)" one.
@@ -59,18 +63,30 @@ export type Catalog = {
 const SUFFIX = /\s+[\d.]+\s*(MB|GB)(\/Day)?(\s+\d+\s*Days?)?(\s.*)?$/i;
 
 export function regionNameFromProduct(name: string): string {
-  return name.replace(SUFFIX, "").replace(/(\S)\(/g, "$1 (").trim() || name;
+  return (
+    name
+      .replace(SUFFIX, "")
+      .replace(/(\S)\(/g, "$1 (")
+      .trim() || name
+  );
 }
 
 /** Our own names for places ROAM names differently, by country code. */
-const COUNTRY_NAMES: Record<string, string> = { CN: "China", TW: "Taiwan", HK: "Hong Kong", MO: "Macao", VG: "British Virgin Islands" };
+const COUNTRY_NAMES: Record<string, string> = {
+  CN: "China",
+  TW: "Taiwan",
+  HK: "Hong Kong",
+  MO: "Macao",
+  VG: "British Virgin Islands",
+};
 /** Our own names for ROAM regions, by ROAM's name. */
 const REGION_NAMES: Record<string, string> = {
   "China (mainland HK Macao)": "China (Mainland, HK & Macao)",
   "China mainland & Japan & South Korea": "China & Japan & South Korea",
 };
 
-const countryName = (code: string, roamName: string) => COUNTRY_NAMES[code] ?? roamName;
+const countryName = (code: string, roamName: string) =>
+  COUNTRY_NAMES[code] ?? roamName;
 
 /**
  * ROAM still lists "Netherlands Antilles" (AN), which was dissolved in 2010.
@@ -86,6 +102,27 @@ const SPLIT_LOCATIONS: Record<string, { code: string; name: string }[]> = {
     { code: "BQ-SE", name: "Sint Eustatius" },
     { code: "SX", name: "Sint Maarten" },
   ],
+};
+
+/**
+ * Places ROAM doesn't list that use a neighbor's mobile networks. Each gets its
+ * own page showing the neighbor's country plans, which are not changed: their
+ * codes, coverage and network lists stay as ROAM sends them.
+ */
+export const SERVED_BY: Record<
+  string,
+  { name: string; via: string; note: string }
+> = {
+  SM: {
+    name: "San Marino",
+    via: "IT",
+    note: "San Marino is surrounded by Italy and is covered by Italian mobile networks, so Italy plans work there. San Marino also has its own network, which these plans don't include. If your phone switches to it, data won't work: set your network manually to an Italian one listed above.",
+  },
+  VA: {
+    name: "Vatican City",
+    via: "IT",
+    note: "Vatican City is inside Rome and is covered by Italian mobile networks, so Italy plans work there.",
+  },
 };
 
 function toPlan(p: RoamProduct): Plan {
@@ -114,10 +151,20 @@ function toPlan(p: RoamProduct): Plan {
     speed: p.speed,
     countries: p.locationNetworkList
       .flatMap((l) => {
-        const operators = [...new Set(l.operatorList.map((o) => `${o.operatorName} (${o.networkType})`))];
+        const operators = [
+          ...new Set(
+            l.operatorList.map((o) => `${o.operatorName} (${o.networkType})`),
+          ),
+        ];
         const split = SPLIT_LOCATIONS[l.locationCode];
         if (split) return split.map((s) => ({ ...s, operators }));
-        return [{ code: l.locationCode, name: countryName(l.locationCode, l.locationName), operators }];
+        return [
+          {
+            code: l.locationCode,
+            name: countryName(l.locationCode, l.locationName),
+            operators,
+          },
+        ];
       })
       .filter((c, i, all) => all.findIndex((o) => o.code === c.code) === i)
       .sort((a, b) => a.name.localeCompare(b.name)),
@@ -126,13 +173,23 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v9"], { revalidate: 3600, tags: ["catalog"] });
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v10"], {
+  revalidate: 3600,
+  tags: ["catalog"],
+});
 
 // Catalog loading state shared by everything in this server process. Pages and
 // API routes are bundled separately, so a plain module variable would give each
 // its own copy; globalThis gives them one.
-type CatalogState = { inflight: Promise<Catalog> | null; lastGood: Catalog | null; failedAt: number; lastError: unknown };
-const state: CatalogState = ((globalThis as { __atcCatalog?: CatalogState }).__atcCatalog ??= {
+type CatalogState = {
+  inflight: Promise<Catalog> | null;
+  lastGood: Catalog | null;
+  failedAt: number;
+  lastError: unknown;
+};
+const state: CatalogState = ((
+  globalThis as { __atcCatalog?: CatalogState }
+).__atcCatalog ??= {
   inflight: null,
   lastGood: null,
   failedAt: 0,
@@ -147,7 +204,11 @@ const FAILURE_COOLDOWN_MS = 30_000;
  * fails, so an outage doesn't send every visitor into its own slow rebuild.
  */
 function loadCatalog(): Promise<Catalog> {
-  if (!state.lastGood && state.failedAt && Date.now() - state.failedAt < FAILURE_COOLDOWN_MS) {
+  if (
+    !state.lastGood &&
+    state.failedAt &&
+    Date.now() - state.failedAt < FAILURE_COOLDOWN_MS
+  ) {
     return Promise.reject(state.lastError ?? new Error("Catalog unavailable"));
   }
   state.inflight ??= buildCatalog()
@@ -158,7 +219,10 @@ function loadCatalog(): Promise<Catalog> {
     })
     .catch((err) => {
       if (state.lastGood) {
-        console.error("[catalog] rebuild failed; serving the last good catalog", err);
+        console.error(
+          "[catalog] rebuild failed; serving the last good catalog",
+          err,
+        );
         return state.lastGood;
       }
       state.failedAt = Date.now();
@@ -181,9 +245,14 @@ async function buildCatalog(): Promise<Catalog> {
   // Label Hong Kong and local IP plans, but only in countries that offer both,
   // so shoppers can tell look-alike plans apart.
   const isLocalIp = (p: Plan) => /\(nonhkip\)/i.test(p.name);
-  const withLocalIp = new Set(plans.filter((p) => p.kind === "country" && isLocalIp(p)).map((p) => p.coverageKey));
+  const withLocalIp = new Set(
+    plans
+      .filter((p) => p.kind === "country" && isLocalIp(p))
+      .map((p) => p.coverageKey),
+  );
   for (const p of plans) {
-    if (p.kind === "country" && withLocalIp.has(p.coverageKey)) p.ipRoute = isLocalIp(p) ? "local" : "hk";
+    if (p.kind === "country" && withLocalIp.has(p.coverageKey))
+      p.ipRoute = isLocalIp(p) ? "local" : "hk";
   }
 
   const wholesale: Record<string, number> = {};
@@ -194,7 +263,12 @@ async function buildCatalog(): Promise<Catalog> {
   for (const plan of plans) {
     if (plan.kind === "country") {
       const c = plan.countries[0];
-      const d = dest.get(c.code) ?? { code: c.code, name: c.name, planCount: 0, fromCents: Infinity };
+      const d = dest.get(c.code) ?? {
+        code: c.code,
+        name: c.name,
+        planCount: 0,
+        fromCents: Infinity,
+      };
       d.planCount++;
       d.fromCents = Math.min(d.fromCents, plan.priceCents);
       dest.set(c.code, d);
@@ -213,13 +287,31 @@ async function buildCatalog(): Promise<Catalog> {
     }
   }
 
+  // San Marino and Vatican City show the Italy plans.
+  for (const [code, s] of Object.entries(SERVED_BY)) {
+    const host = dest.get(s.via);
+    if (host && !host.regionalOnly && !dest.has(code))
+      dest.set(code, {
+        code,
+        name: s.name,
+        planCount: host.planCount,
+        fromCents: host.fromCents,
+      });
+  }
+
   // Countries with no plan of their own are still reachable through regional plans.
   for (const plan of plans) {
     if (plan.kind !== "region") continue;
     for (const c of plan.countries) {
       const existing = dest.get(c.code);
       if (existing && !existing.regionalOnly) continue;
-      const d = existing ?? { code: c.code, name: c.name, planCount: 0, fromCents: Infinity, regionalOnly: true };
+      const d = existing ?? {
+        code: c.code,
+        name: c.name,
+        planCount: 0,
+        fromCents: Infinity,
+        regionalOnly: true,
+      };
       d.planCount++;
       d.fromCents = Math.min(d.fromCents, plan.priceCents);
       dest.set(c.code, d);
@@ -228,8 +320,12 @@ async function buildCatalog(): Promise<Catalog> {
 
   return {
     plans,
-    destinations: [...dest.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    regions: [...reg.values()].sort((a, b) => a.countryCount - b.countryCount || a.name.localeCompare(b.name)),
+    destinations: [...dest.values()].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    ),
+    regions: [...reg.values()].sort(
+      (a, b) => a.countryCount - b.countryCount || a.name.localeCompare(b.name),
+    ),
     wholesale,
   };
 }
@@ -244,22 +340,62 @@ export async function getPlan(code: string): Promise<Plan | undefined> {
   return plans.find((p) => p.code === code);
 }
 
-/** Plans for one country: its own plans plus regional plans that cover it. */
+/**
+ * Plans for one country: its own plans plus regional plans that cover it. For a
+ * place in SERVED_BY, its neighbor's country plans (`via` names the neighbor).
+ * `alsoServes` lists the places that use this country's plans.
+ */
 export async function getCountryPlans(countryCode: string) {
   const { plans, destinations } = await getCatalog();
   const code = countryCode.toUpperCase();
   const destination = destinations.find((d) => d.code === code);
-  const local = plans.filter((p) => p.kind === "country" && p.coverageKey === code);
-  const regional = plans.filter((p) => p.kind === "region" && p.countries.some((c) => c.code === code));
-  const name = destination?.name ?? regional[0]?.countries.find((c) => c.code === code)?.name;
-  return { code, name, local, regional };
+  const served = SERVED_BY[code];
+  const hostName =
+    served && destinations.find((d) => d.code === served.via)?.name;
+  const via =
+    served && hostName
+      ? { code: served.via, name: hostName, note: served.note }
+      : undefined;
+  const local = plans.filter(
+    (p) => p.kind === "country" && p.coverageKey === (via?.code ?? code),
+  );
+  const regional = via
+    ? []
+    : plans.filter(
+        (p) => p.kind === "region" && p.countries.some((c) => c.code === code),
+      );
+  const name =
+    destination?.name ??
+    regional[0]?.countries.find((c) => c.code === code)?.name;
+  const alsoServes = Object.entries(SERVED_BY)
+    .filter(
+      ([c, s]) => s.via === code && destinations.some((d) => d.code === c),
+    )
+    .map(([c, s]) => ({ code: c, name: s.name }));
+  return { code, name, local, regional, via, alsoServes };
 }
 
 export async function getRegionPlans(slug: string) {
   const { plans, regions } = await getCatalog();
   const region = regions.find((r) => r.slug === slug);
-  return { region, plans: plans.filter((p) => p.kind === "region" && p.coverageKey === slug) };
+  return {
+    region,
+    plans: plans.filter((p) => p.kind === "region" && p.coverageKey === slug),
+  };
 }
 
 /** Popular travel destinations, shown first on the home page when present in the catalog. */
-export const POPULAR = ["US", "JP", "GB", "FR", "IT", "ES", "TH", "MX", "TR", "KR", "DE", "AU"];
+export const POPULAR = [
+  "US",
+  "JP",
+  "GB",
+  "FR",
+  "IT",
+  "ES",
+  "TH",
+  "MX",
+  "TR",
+  "KR",
+  "DE",
+  "AU",
+];
