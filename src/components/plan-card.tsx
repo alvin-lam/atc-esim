@@ -87,7 +87,7 @@ export function PlanCard({
             {plan.kind === "country" ? flagEmoji(plan.coverageKey) : "🌐"}
           </span>
           {plan.kind === "country"
-            ? `${coverageFor.name} only`
+            ? coverageFor.name
             : `${plan.coverageName} · ${plan.countries.length} countries`}
         </p>
       )}

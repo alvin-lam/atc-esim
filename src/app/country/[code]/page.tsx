@@ -54,7 +54,7 @@ export default async function CountryPage({
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
       {seo && <JsonLd data={seo.jsonLd} />}
-      <nav className="text-sm text-muted">
+      <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <Link href="/destinations" className="hover:text-ink">
           Destinations
         </Link>{" "}

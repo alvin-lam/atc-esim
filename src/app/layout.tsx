@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   {/eSIM$/i.test(STORE_NAME) && <span className="block">eSIM</span>}
                 </span>
               </Link>
-              <nav className="flex items-center gap-1 sm:gap-4">
+              <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
                 <Link href="/destinations" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink sm:block">
                   Destinations
                 </Link>
