@@ -94,11 +94,25 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 
 - **Icons:** browser tabs and bookmarks use the All Trips Considered logo (the round travel scene with the plane): `src/app/favicon.ico` (16, 32, 48 px) and `src/app/icon.png` (192 px), with a transparent background. Home screens use the eSIM artwork: `src/app/apple-icon.png` (180 px, filling the square) on iPhone and the web manifest's icons on Android. The header, the link preview and the business logo in search results (Organization structured data) use `public/logo.png`, the same logo at 512 px with a transparent background.
 - **Web manifest:** `src/app/manifest.ts` serves `/manifest.webmanifest` (name "eSIM by All Trips Considered", short name "eSIM by ATC" under the home-screen icon, brand-green theme color, opens without the browser toolbar). Its icons are `public/icon-192.png`, `public/icon-512.png` and `public/icon-maskable-512.png`; the maskable one keeps the artwork inside the middle 80% so Android's circle and rounded-square crops don't cut it.
-- **Descriptions:** the site-wide default is `SITE_DESCRIPTION` in `src/lib/seo.ts`: "Buy a travel eSIM before you travel. Plans for 170+ countries and territories: scan the QR code, switch it on when you arrive, and you're online on a local network." The web manifest and any page without its own description use it. The home page adds the live lowest price ("…170+ countries and territories from $0.75: …"); its badge and "All … Countries and Territories" link use the live count. Update "170+" there, in `opengraph-image.tsx` and on the destinations page if the country count changes a lot.
+- **Descriptions:** the site-wide default is `SITE_DESCRIPTION` in `src/lib/seo.ts`: "Buy a travel eSIM before you travel. Plans for 170+ countries and territories. Scan the QR code, switch it on when you arrive and get online." The web manifest and any page without its own description use it. The home page adds the live lowest price ("…170+ countries and territories from $0.75. …") and stays under 160 characters, so search results show it whole; its badge and "All … Countries and Territories" link use the live count. Update "170+" there, in `opengraph-image.tsx` and on the destinations page if the country count changes a lot.
 - **Titles:** `pageMeta` in `src/lib/seo.ts` adds "· eSIM by All Trips Considered" when the title still fits in 60 characters. The home page title is the site name itself.
 - **Catalog pages:** titles, descriptions and structured data (Product, BreadcrumbList) come from `src/lib/seo-content.ts` and use live prices. Hong Kong IP and Local IP plans carry the label in their titles so they aren't duplicates. Plan offers have no `MerchantReturnPolicy`, because none of schema.org's return categories fits the refund policy truthfully.
 - **Help and legal pages:** the FAQ's FAQPage structured data is built from the same answers shown on the page, so the refund and one-install answers stay in step. The FAQ description mentions installing only once and the restocking fee; the Terms description mentions one-time installation and the restocking fee. The Terms and Privacy pages are titled "Terms" and "Privacy".
 - **Other:** `sitemap.ts` lists every country, region and plan page; `robots.ts` keeps `/api/`, `/cart` and `/checkout/` out of search; the map images (`coverage.svg` under country, region and plan pages) send `X-Robots-Tag: noindex`, so they stay out of image search while the pages that show them are indexed; the home page's eSIM artwork is decorative (empty alt text); `opengraph-image.tsx` draws the link preview.
+
+## QR codes
+
+Two print-ready QR codes in `marketing/qr/` open https://esim.alltripsconsidered.com. Both have pure black squares, a color image in the middle and the address printed below.
+
+| eSIM artwork | Travel logo |
+| --- | --- |
+| <img src="marketing/qr/qr-esim.png" alt="QR code with the eSIM artwork" width="240"> | <img src="marketing/qr/qr-travel-logo.png" alt="QR code with the All Trips Considered travel logo" width="240"> |
+| `qr-esim.svg`, `qr-esim.png` | `qr-travel-logo.svg`, `qr-travel-logo.png` |
+
+- **For print, use the SVG.** The squares are vectors, and the address is converted to outlines, so it prints without the Inter font installed. The center image is embedded at 640 px, which stays sharp on a code up to about 8 inches wide. The PNGs are 1800 by 1880 px, for screens and documents.
+- **Error correction is H** (the highest level), so the code still scans with the image covering its middle. Both were tested with a decoder.
+- **Size:** print the code at least 1 inch (2.5 cm) wide, keep the white border around it, and print it on a light background.
+- The files sit outside `public/`, so the site doesn't serve them and search engines don't index them. GitHub still shows them above.
 
 ## Claude Code agents
 
