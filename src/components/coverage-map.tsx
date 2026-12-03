@@ -48,9 +48,6 @@ export function CoverageMap({
         <span className="flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-sm bg-line" /> Not covered
         </span>
-        <span className="basis-full text-xs sm:hidden">
-          Tap a country to see its name.
-        </span>
         {(small.length > 0 || missing > 0) && (
           <span className="basis-full text-xs">
             {small.length > 0 &&
