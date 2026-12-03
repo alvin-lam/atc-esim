@@ -75,3 +75,8 @@ body {
   outline-offset: 4px;
   border-radius: 8px;
 }
+
+/* Keep the page from scrolling behind an open pop-up. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

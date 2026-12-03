@@ -1,5 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  ContinentBoxes,
+  type ContinentGroup,
+} from "@/components/continent-boxes";
+import { CONTINENTS, OTHER_CONTINENT } from "@/lib/continents";
 import countries from "i18n-iso-countries";
 import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
 import { flagEmoji, formatPrice } from "@/lib/format";
@@ -50,6 +55,17 @@ export default async function Home() {
     .filter(isGlobalRegion)
     .sort((a, b) => a.countryCount - b.countryCount);
   const regionalOnly = regions.filter((r) => !isGlobalRegion(r));
+  // Group regional plans by continent; anything new from ROAM goes to "More regions".
+  const placed = new Set(CONTINENTS.flatMap((c) => c.slugs));
+  const leftover = regionalOnly.filter((r) => !placed.has(r.slug));
+  const continentGroups: ContinentGroup[] = [
+    ...CONTINENTS.map((c) => ({
+      name: c.name,
+      icon: c.icon,
+      regions: c.slugs.flatMap((s) => regionalOnly.filter((r) => r.slug === s)),
+    })),
+    { ...OTHER_CONTINENT, regions: leftover },
+  ].filter((g) => g.regions.length > 0);
 
   const entries: SearchEntry[] = [
     ...destinations.map((d) => ({
@@ -160,27 +176,7 @@ export default async function Home() {
           Regional Plans
         </h2>
         <p className="mt-1 text-muted">One eSIM for the whole trip.</p>
-        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {regionalOnly.map((r) => (
-            <li key={r.slug}>
-              <Link
-                href={`/region/${r.slug}`}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 transition hover:border-ink/25 hover:shadow-sm"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{r.name}</span>
-                  <span className="text-sm text-muted">
-                    {r.countryCount} countries · {r.planCount}{" "}
-                    {r.planCount === 1 ? "plan" : "plans"}
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm text-muted">
-                  from {formatPrice(r.fromCents)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ContinentBoxes groups={continentGroups} />
       </section>
 
       {globalRegions.length > 0 && (
