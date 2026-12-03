@@ -53,8 +53,8 @@ export default async function Image() {
               justifyContent: "center",
             }}
           >
-            {/* The airplane sits outside the logo's badge, so the logo is about 77% of the circle. */}
-            <img src={logo} width={74} height={74} alt="" />
+            {/* The airplane sits outside the logo's badge, so the logo is about 69% of the circle. */}
+            <img src={logo} width={66} height={66} alt="" />
           </div>
           <div style={{ fontSize: 34, fontWeight: 600 }}>{SITE_NAME}</div>
         </div>
