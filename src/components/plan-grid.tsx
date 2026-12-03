@@ -271,7 +271,7 @@ export function PlanGrid({
     initialLimit && !expanded ? shown.slice(0, initialLimit) : shown;
   const coverageLabel: Record<Coverage, string> = {
     all: "All plans",
-    country: coverageFor ? `${coverageFor.name} only` : "This country only",
+    country: coverageFor ? coverageFor.name : "This country",
     regional: "Regional Plans",
     global: "Global Plans",
   };

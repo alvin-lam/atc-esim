@@ -17,7 +17,7 @@ export async function generateMetadata() {
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   return pageMeta({
     title: SITE_NAME,
-    description: `Buy a travel eSIM before you travel. Plans for 170+ countries from ${from}: scan the QR code, switch it on when you arrive, and you're online on a local network.`,
+    description: `Buy a travel eSIM before you travel. Plans for 170+ countries and territories from ${from}: scan the QR code, switch it on when you arrive, and you're online on a local network.`,
     path: "/",
     absoluteTitle: true,
   });
@@ -86,8 +86,14 @@ export default async function Home() {
           sizes="300px"
           className="pointer-events-none absolute top-1/2 right-6 hidden -translate-y-1/2 rotate-[4deg] drop-shadow-[0_20px_28px_rgba(14,90,75,0.28)] select-none xl:block"
         />
-        <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
-          {destinations.length} countries · plans from {formatPrice(lowest)}
+        {/* Each half stays whole, so on narrow phones it wraps at the dot. */}
+        <p className="mb-4 inline-flex flex-wrap gap-x-1 rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
+          <span className="whitespace-nowrap">
+            {destinations.length} Countries and Territories ·
+          </span>
+          <span className="whitespace-nowrap">
+            plans from {formatPrice(lowest)}
+          </span>
         </p>
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
           Arrive connected.
@@ -123,7 +129,7 @@ export default async function Home() {
             href="/destinations"
             className="text-sm font-medium text-brand hover:underline"
           >
-            All {destinations.length} countries →
+            All {destinations.length} Countries and Territories →
           </Link>
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

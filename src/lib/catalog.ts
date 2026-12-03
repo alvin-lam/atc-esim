@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { listAllProducts, type RoamProduct } from "./roam";
 import { slugify, type IpRoute } from "./format";
+import { tidyPlaceName } from "@/lib/place-name";
 
 /** A plan as shown to shoppers. Contains no wholesale pricing. */
 export type Plan = {
@@ -78,6 +79,8 @@ const COUNTRY_NAMES: Record<string, string> = {
   HK: "Hong Kong",
   MO: "Macao",
   VG: "British Virgin Islands",
+  RE: "Réunion",
+  BL: "St. Barthélemy",
 };
 /** Our own names for ROAM regions, by ROAM's name. */
 const REGION_NAMES: Record<string, string> = {
@@ -86,12 +89,12 @@ const REGION_NAMES: Record<string, string> = {
 };
 
 const countryName = (code: string, roamName: string) =>
-  COUNTRY_NAMES[code] ?? roamName;
+  tidyPlaceName(COUNTRY_NAMES[code] ?? roamName);
 
 /**
  * ROAM still lists "Netherlands Antilles" (AN), which was dissolved in 2010.
  * Its coverage is shown under the islands travellers look for, each with its
- * own page. Bonaire, Saba and Sint Eustatius share the code BQ, so they use
+ * own page. Bonaire, Saba and St. Eustatius share the code BQ, so they use
  * their ISO 3166-2 subdivision codes.
  */
 const SPLIT_LOCATIONS: Record<string, { code: string; name: string }[]> = {
@@ -99,8 +102,8 @@ const SPLIT_LOCATIONS: Record<string, { code: string; name: string }[]> = {
     { code: "BQ-BO", name: "Bonaire" },
     { code: "CW", name: "Curaçao" },
     { code: "BQ-SA", name: "Saba" },
-    { code: "BQ-SE", name: "Sint Eustatius" },
-    { code: "SX", name: "Sint Maarten" },
+    { code: "BQ-SE", name: "St. Eustatius" },
+    { code: "SX", name: "St. Maarten" },
   ],
 };
 

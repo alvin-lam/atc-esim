@@ -95,13 +95,13 @@ export default async function CountryPage({
               {upper === "SX" && (
                 <>
                   {" "}
-                  Sint Maarten is the Dutch side of the island. For the French
+                  St. Maarten is the Dutch side of the island. For the French
                   side, see{" "}
                   <Link
                     href="/country/mf"
                     className="text-brand underline underline-offset-2"
                   >
-                    Saint Martin
+                    St. Martin
                   </Link>
                   .
                 </>

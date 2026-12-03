@@ -8,7 +8,7 @@ import { pageMeta } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
-  title: "All destinations: travel eSIMs for 170+ countries",
+  title: "Travel eSIMs for 170+ countries and territories",
   description:
     "Browse travel eSIMs for 170+ countries and territories, A to Z. Compare data plans and prices, and get your QR code instantly after checkout.",
   path: "/destinations",

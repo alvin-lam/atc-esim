@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import { STORE_NAME } from "@/lib/config";
 
 // The image shown when a link to the store is shared (social media, chat apps).
-export const alt = `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries`;
+export const alt = `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries and territories`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -39,7 +39,7 @@ export default async function Image() {
             <div>Skip the roaming bill.</div>
           </div>
           <div style={{ fontSize: 34, color: "#5d6470" }}>
-            Travel eSIMs for 170+ countries · Instant QR code delivery
+            Travel eSIMs for 170+ countries and territories · Instant QR code delivery
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 28, color: "#0e5a4b", fontWeight: 600 }}>esim.alltripsconsidered.com</div>

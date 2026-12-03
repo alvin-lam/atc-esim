@@ -42,6 +42,12 @@ const ALIASES: Record<string, string[]> = {
   TW: ["taiwan", "taipei"],
   VA: ["vatican", "holy see", "st peter's", "sistine chapel"],
   MO: ["macau", "macao"],
+  RE: ["reunion"],
+  BL: ["saint barthelemy", "st barts", "st barths"],
+  KN: ["saint kitts", "saint kitts and nevis"],
+  LC: ["saint lucia"],
+  MF: ["saint martin"],
+  VC: ["saint vincent", "saint vincent and the grenadines"],
   JP: ["tokyo", "osaka", "kyoto"],
   FR: ["paris"],
   IT: ["rome", "milan", "venice"],
@@ -60,11 +66,16 @@ const ALIASES: Record<string, string[]> = {
   AU: ["sydney", "melbourne"],
   SG: ["singapore"],
   CW: ["curacao", "netherlands antilles", "antilles", "willemstad"],
-  SX: ["st maarten", "saint martin", "st martin"],
+  SX: ["sint maarten", "saint maarten", "saint martin", "st martin"],
   VG: ["bvi", "virgin islands", "tortola", "virgin gorda"],
   "BQ-BO": ["bonaire", "caribbean netherlands"],
   "BQ-SA": ["caribbean netherlands"],
-  "BQ-SE": ["st eustatius", "statia", "caribbean netherlands"],
+  "BQ-SE": [
+    "sint eustatius",
+    "saint eustatius",
+    "statia",
+    "caribbean netherlands",
+  ],
 };
 
 const MAX_RESULTS = 8;
@@ -89,7 +100,12 @@ function codeMatches(entry: SearchEntry, t: string): boolean {
 
 /** Lowercase and strip accents so "Türkiye" matches "turkiye". */
 function norm(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\./g, "")
+    .toLowerCase()
+    .trim();
 }
 
 type Match = { entry: SearchEntry; score: number; via?: string };

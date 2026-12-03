@@ -16,6 +16,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import world110 from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
 import en from "i18n-iso-countries/langs/en.json";
+import { tidyPlaceName } from "@/lib/place-name";
 
 /**
  * Map of covered countries, rendered on the server as SVG and served as its
@@ -57,8 +58,9 @@ const SHORT_NAMES: Record<string, string> = {
   VA: "Vatican City",
   CD: "DR Congo",
   CG: "Republic of the Congo",
-  MF: "Saint Martin",
-  SX: "Sint Maarten",
+  MF: "St. Martin",
+  SX: "St. Maarten",
+  RE: "Réunion",
   BQ: "Caribbean Netherlands",
   TW: "Taiwan",
   HK: "Hong Kong",
@@ -70,6 +72,9 @@ const ALL_NAMES = countries.getNames("en", { select: "all" }) as Record<
   string[]
 >;
 function shapeName(s: Shape): string {
+  return tidyPlaceName(rawShapeName(s));
+}
+function rawShapeName(s: Shape): string {
   if (s.code && SHORT_NAMES[s.code]) return SHORT_NAMES[s.code];
   // The first name if it is short and plain ("United Kingdom"), else the shortest
   // everyday alternative ("Russia" for "Russian Federation"), skipping "UK"-style abbreviations.
@@ -129,7 +134,7 @@ Object.assign(POINTS, {
   RE: [55.53, -21.12], // Réunion
   "BQ-BO": [-68.26, 12.18], // Bonaire
   "BQ-SA": [-63.24, 17.63], // Saba
-  "BQ-SE": [-62.97, 17.49], // Sint Eustatius
+  "BQ-SE": [-62.97, 17.49], // St. Eustatius
 });
 
 // The world layout never changes, so it is computed once.
@@ -371,7 +376,7 @@ const MIN_PLACE_AREA = 40;
 /**
  * The pieces of a parent country's outline that belong to a place in PART_OF:
  * each piece goes to the nearest of that parent's listed places, within about
- * 1.7 degrees, so Saba and Sint Eustatius don't share an island.
+ * 1.7 degrees, so Saba and St. Eustatius don't share an island.
  */
 function partFeature(
   code: string,
