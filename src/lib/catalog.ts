@@ -86,7 +86,12 @@ const COUNTRY_NAMES: Record<string, string> = {
 /** Our own names for ROAM regions, by ROAM's name. */
 const REGION_NAMES: Record<string, string> = {
   "China (mainland HK Macao)": "China (Mainland, HK & Macao)",
-  "China mainland & Japan & South Korea": "China & Japan & South Korea",
+  "China mainland & Japan & South Korea": "China, Japan & South Korea",
+  "Singapore & Malaysia & Thailand": "Singapore, Malaysia & Thailand",
+  // Asia plans share one pattern. The counts match each region's country list.
+  "Asia (7 areas)": "Asia (7 Countries & Territories)",
+  "Asia (12 areas)": "Asia (12 Countries & Territories)",
+  "Asia-20": "Asia (20 Countries & Territories)",
 };
 
 const countryName = (code: string, roamName: string) =>
@@ -223,7 +228,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v10"], {
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v12"], {
   revalidate: 3600,
   tags: ["catalog"],
 });
