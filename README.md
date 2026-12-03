@@ -97,7 +97,7 @@ Vercel's free Hobby plan is for non-commercial use, so a live store needs the Pr
 - **Titles:** `pageMeta` in `src/lib/seo.ts` adds "· eSIM by All Trips Considered" when the title still fits in 60 characters. The home page title is the site name itself.
 - **Catalog pages:** titles, descriptions and structured data (Product, BreadcrumbList) come from `src/lib/seo-content.ts` and use live prices. Hong Kong IP and Local IP plans carry the label in their titles so they aren't duplicates. Plan offers have no `MerchantReturnPolicy`, because none of schema.org's return categories fits the refund policy truthfully.
 - **Help and legal pages:** the FAQ's FAQPage structured data is built from the same answers shown on the page, so the refund answer stays in step. The FAQ and Terms descriptions mention the restocking fee. The Terms and Privacy pages are titled "Terms" and "Privacy".
-- **Other:** `sitemap.ts` lists every country, region and plan page; `robots.ts` keeps `/api/`, `/cart` and `/checkout/` out of search; `opengraph-image.tsx` draws the link preview.
+- **Other:** `sitemap.ts` lists every country, region and plan page; `robots.ts` keeps `/api/`, `/cart` and `/checkout/` out of search; the map images (`coverage.svg` under country, region and plan pages) send `X-Robots-Tag: noindex`, so they stay out of image search while the pages that show them are indexed; the home page's eSIM artwork is decorative (empty alt text); `opengraph-image.tsx` draws the link preview.
 
 ## Claude Code agents
 

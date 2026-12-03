@@ -29,6 +29,9 @@ export async function GET(
     {
       headers: {
         "Content-Type": "image/svg+xml; charset=utf-8",
+        // The maps are drawn inside their pages; keep the bare SVGs out of
+        // image search.
+        "X-Robots-Tag": "noindex",
         "Cache-Control":
           "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
       },
