@@ -80,6 +80,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   MO: "Macao",
   VG: "British Virgin Islands",
   RE: "Réunion",
+  AX: "Åland Islands",
   BL: "St. Barthélemy",
 };
 /** Our own names for ROAM regions, by ROAM's name. */

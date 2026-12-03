@@ -20,6 +20,7 @@ import { AddToCart } from "@/components/add-to-cart";
 import { toCartPlan } from "@/components/plan-card";
 import { JsonLd } from "@/components/json-ld";
 import { CoverageMap } from "@/components/coverage-map";
+import { countrySvg } from "@/lib/coverage-map";
 import { planSeo } from "@/lib/seo-content";
 import { pageMeta } from "@/lib/seo";
 
@@ -44,6 +45,12 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
   const plan = await getPlan(code);
   if (!plan) notFound();
   const seo = await planSeo(code);
+  // Country plans show a map of the country, unless it is too small for the
+  // map data to draw (the Maldives).
+  const countryMap =
+    plan.kind === "country" &&
+    (await countrySvg({ code: plan.coverageKey, name: plan.coverageName })) !==
+      null;
 
   const back =
     plan.kind === "country"
@@ -161,6 +168,22 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
                 mode={
                   isGlobalRegion({ name: plan.coverageName }) ? "world" : "zoom"
                 }
+              />
+            </section>
+          )}
+
+          {countryMap && (
+            <section>
+              <h2 className="mt-10 text-lg font-semibold">Where it works</h2>
+              <p className="mt-1 mb-3 text-sm text-muted">
+                This eSIM works in {plan.coverageName}, shown in green.
+              </p>
+              <CoverageMap
+                src={`/plan/${plan.code}/coverage.svg`}
+                covered={[{ code: plan.coverageKey, name: plan.coverageName }]}
+                mode="zoom"
+                alt={`Map of ${plan.coverageName} and its neighbors`}
+                single
               />
             </section>
           )}
