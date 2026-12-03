@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SITE_NAME, STORE_NAME } from "./config";
+import { SITE_NAME } from "./config";
 
 /** Public site address, used for canonical URLs, the sitemap and social previews. */
 export const SITE_URL = (
@@ -11,7 +11,7 @@ const SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: `${STORE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries and territories`,
+  alt: `${SITE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries and territories`,
 };
 
 /** Roughly how many title characters search results display. */

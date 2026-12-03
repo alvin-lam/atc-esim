@@ -16,40 +16,53 @@ const VARIANTS = [
 ];
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "flyers-"));
 
+/** One flyer's page, with the given QR code. */
+function flyerHtml(qr) {
+  return tpl
+    .replace("LOGO_SRC", `file://${path.join(REPO, "public/logo.png")}`)
+    .replace("QR_SRC", `file://${qr}`);
+}
+
+/** The flyer's content, without the page around it. */
+function sheetOf(html) {
+  return html.match(/<div class="sheet">[\s\S]*<\/div>\s*(?=<\/body>)/)[0];
+}
+
+/** Two flyers side by side on one US Letter sheet, with a dashed cut line. */
+function twoUpHtml(left, right) {
+  return flyerHtml("")
+    .replace("@page { size: 5.5in 8.5in; margin: 0; }", "@page { size: 11in 8.5in; margin: 0; }")
+    .replace(
+      "html, body { width: 5.5in; height: 8.5in; }",
+      'html, body { width: 11in; height: 8.5in; } .pair { display: flex; position: relative; } .pair::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #9aa0a8; }',
+    )
+    .replace(/<body>[\s\S]*<\/body>/, `<body><div class="pair">${left}${right}</div></body>`);
+}
+
 (async () => {
   const browser = await chromium.launch();
-  for (const [name, qr] of VARIANTS) {
-    const html = tpl
-      .replace("LOGO_SRC", `file://${path.join(REPO, "public/logo.png")}`)
-      .replace("QR_SRC", `file://${qr}`);
-    const single = path.join(TMP, `flyer-${name}.html`);
-    fs.writeFileSync(single, html);
 
-    // Two flyers side by side on one US Letter sheet, with a dashed cut line.
-    const sheet = html.match(/<div class="sheet">[\s\S]*<\/div>\s*(?=<\/body>)/)[0];
-    const twoUp = html
-      .replace("@page { size: 5.5in 8.5in; margin: 0; }", "@page { size: 11in 8.5in; margin: 0; }")
-      .replace(
-        "html, body { width: 5.5in; height: 8.5in; }",
-        'html, body { width: 11in; height: 8.5in; } .pair { display: flex; position: relative; } .pair::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #9aa0a8; }',
-      )
-      .replace(/<body>[\s\S]*<\/body>/, `<body><div class="pair">${sheet}${sheet}</div></body>`);
-    const pair = path.join(TMP, `flyer-${name}-2up.html`);
-    fs.writeFileSync(pair, twoUp);
-
-    const page = await browser.newPage();
-    await page.goto(`file://${single}`, { waitUntil: "networkidle" });
-    await page.pdf({ path: path.join(OUT, `flyer-${name}.pdf`), width: "5.5in", height: "8.5in", printBackground: true });
-    await page.goto(`file://${pair}`, { waitUntil: "networkidle" });
-    await page.pdf({ path: path.join(OUT, `flyer-${name}-2up-letter.pdf`), width: "11in", height: "8.5in", printBackground: true });
+  /** Writes the PDF and a PNG preview at 288 px per inch. */
+  async function render(name, html, widthIn) {
+    const file = path.join(TMP, `${name}.html`);
+    fs.writeFileSync(file, html);
+    const page = await browser.newPage({ viewport: { width: widthIn * 96, height: 816 }, deviceScaleFactor: 3 });
+    await page.goto(`file://${file}`, { waitUntil: "networkidle" });
+    await page.pdf({ path: path.join(OUT, `${name}.pdf`), width: `${widthIn}in`, height: "8.5in", printBackground: true });
+    await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     await page.close();
-
-    // Preview at 288 px per inch (5.5 x 8.5 in = 1584 x 2448 px).
-    const shot = await browser.newPage({ viewport: { width: 528, height: 816 }, deviceScaleFactor: 3 });
-    await shot.goto(`file://${single}`, { waitUntil: "networkidle" });
-    await shot.screenshot({ path: path.join(OUT, `flyer-${name}.png`) });
-    await shot.close();
   }
+
+  const sheets = {};
+  for (const [name, qr] of VARIANTS) {
+    const html = flyerHtml(qr);
+    sheets[name] = sheetOf(html);
+    await render(`flyer-${name}`, html, 5.5);
+    await render(`flyer-${name}-2up-letter`, twoUpHtml(sheets[name], sheets[name]), 11);
+  }
+  // One of each on the same sheet.
+  await render("flyer-both-2up-letter", twoUpHtml(sheets["travel-logo"], sheets.esim), 11);
+
   await browser.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log("Flyers written to", OUT);
