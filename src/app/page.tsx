@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import countries from "i18n-iso-countries";
 import { getCatalog, isGlobalRegion, POPULAR } from "@/lib/catalog";
@@ -74,7 +75,17 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={siteJsonLd} />
-      <section className="mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
+      <section className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
+        {/* Decorative artwork in the space beside the headline. Hidden below
+            xl so it never crowds the headline or search on smaller screens. */}
+        <Image
+          src="/hero-esim.png"
+          alt=""
+          width={300}
+          height={300}
+          sizes="300px"
+          className="pointer-events-none absolute top-1/2 right-6 hidden -translate-y-1/2 rotate-[4deg] drop-shadow-[0_20px_28px_rgba(14,90,75,0.28)] select-none xl:block"
+        />
         <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
           {destinations.length} countries · plans from {formatPrice(lowest)}
         </p>
