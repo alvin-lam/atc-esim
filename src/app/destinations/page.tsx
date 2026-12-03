@@ -16,7 +16,10 @@ export const metadata: Metadata = pageMeta({
 
 export default async function DestinationsPage() {
   const { destinations } = await getCatalog();
-  const byLetter = Map.groupBy(destinations, (d) => d.name[0].toUpperCase());
+  // File accented names under their base letter (Åland Islands under A).
+  const byLetter = Map.groupBy(destinations, (d) =>
+    d.name.normalize("NFD")[0].toUpperCase(),
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
