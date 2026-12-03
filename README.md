@@ -112,7 +112,20 @@ Two print-ready QR codes in `marketing/qr/` open https://esim.alltripsconsidered
 - **For print, use the SVG.** The squares are vectors, and the address is converted to outlines, so it prints without the Inter font installed. The center image is embedded at 640 px, which stays sharp on a code up to about 8 inches wide. The PNGs are 1800 by 1880 px, for screens and documents.
 - **Error correction is H** (the highest level), so the code still scans with the image covering its middle. Both were tested with a decoder.
 - **Size:** print the code at least 1 inch (2.5 cm) wide, keep the white border around it, and print it on a light background.
-- The files sit outside `public/`, so the site doesn't serve them and search engines don't index them. GitHub still shows them above.
+- The files sit outside `public/`, so the site doesn't serve them and search engines don't index them. GitHub still shows them above. The flyers below use them.
+
+## Flyers
+
+Two half-sheet flyers (5.5 by 8.5 inches) in `marketing/flyers/` advertise the store. They are the same apart from the QR code: one uses the travel logo code and one uses the eSIM artwork code, both from `marketing/qr/`.
+
+| Travel logo | eSIM artwork |
+| --- | --- |
+| <img src="marketing/flyers/flyer-travel-logo.png" alt="Flyer with the travel logo QR code" width="240"> | <img src="marketing/flyers/flyer-esim.png" alt="Flyer with the eSIM QR code" width="240"> |
+
+- **Files:** for each version, `flyer-<name>.pdf` is the print file (send it to a print shop; the QR code stays vector), `flyer-<name>-2up-letter.pdf` puts two flyers on one US Letter sheet with a dashed cut line for home printing, and `flyer-<name>.png` is a preview for screens.
+- **Copy:** "Arrive connected. Skip the roaming bill.", 170+ countries and territories, three steps (buy before you go, install at home, switch it on), and a note to check that the phone is unlocked and supports eSIM. There are no prices, so the flyers don't go out of date when prices change. Update "170+" here too if the country count changes a lot.
+- **Print:** the files have no bleed, so a home printer leaves its usual white edge. Both QR codes were tested with a decoder at the size printed (about 2.3 inches).
+- **Rebuild:** edit `marketing/flyers/source/flyer.html`, then run `node marketing/flyers/source/render.js` from the repo root. It needs Playwright with Chromium, which isn't a dependency of the site.
 
 ## Claude Code agents
 
