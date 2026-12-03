@@ -92,6 +92,11 @@ const REGION_NAMES: Record<string, string> = {
   "Asia (7 areas)": "Asia (7 Countries)",
   "Asia (12 areas)": "Asia (12 Countries)",
   "Asia-20": "Asia (20 Countries)",
+  // Worldwide plans, smallest to largest. Each still starts with "Global",
+  // which isGlobalRegion relies on.
+  "Global (120+ areas)": "Global",
+  Global139: "Global Plus",
+  "Global (160+ areas)": "Global Max",
 };
 
 const countryName = (code: string, roamName: string) =>
@@ -228,7 +233,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v13"], {
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v14"], {
   revalidate: 3600,
   tags: ["catalog"],
 });
