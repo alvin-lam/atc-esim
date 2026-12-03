@@ -33,6 +33,8 @@ const W = 3.5; // trim width, inches
 const H = 2; // trim height, inches
 const BLEED = 0.125;
 const SAFE = 0.15; // keep text this far inside the trim line
+// The logo's airplane sits outside its round badge, so each white circle is
+// about 1.3 times the logo's width (set with padding) to keep the plane whole.
 
 const CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -42,7 +44,7 @@ const CSS = `
   .back { background: #fff; color: #14171c; }
   .inner { position: absolute; }
   .brand { display: flex; align-items: center; gap: 0.07in; font-weight: 600; font-size: 8pt; }
-  .brand img { width: 0.34in; height: 0.34in; background: #fff; border-radius: 50%; padding: 0.015in; }
+  .brand img { width: 0.38in; height: 0.38in; background: #fff; border-radius: 50%; padding: 0.045in; }
   .headline { position: absolute; left: 0; bottom: 0; font-weight: 700; font-size: 12.5pt; line-height: 1.08; letter-spacing: -0.01em; }
   .headline span { color: #e9a83a; }
   .art { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 1.05in; height: 1.05in; }
@@ -55,7 +57,7 @@ const CSS = `
   .v .stack { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
   .v.front .stack { justify-content: space-between; }
   .v .brandmark { display: flex; flex-direction: column; align-items: center; gap: 0.07in; font-weight: 600; font-size: 8pt; line-height: 1.2; }
-  .v .brandmark img { width: 0.5in; height: 0.5in; background: #fff; border-radius: 50%; padding: 0.02in; }
+  .v .brandmark img { width: 0.56in; height: 0.56in; background: #fff; border-radius: 50%; padding: 0.065in; }
   .v .vart { width: 1.2in; height: 1.2in; }
   .v .vhead { font-weight: 700; font-size: 12pt; line-height: 1.1; letter-spacing: -0.01em; }
   .v .vhead span { color: #e9a83a; }

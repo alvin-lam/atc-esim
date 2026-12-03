@@ -45,15 +45,16 @@ export default async function Image() {
           <div
             style={{
               display: "flex",
-              width: 88,
-              height: 88,
-              borderRadius: 44,
+              width: 96,
+              height: 96,
+              borderRadius: 48,
               background: "#ffffff",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <img src={logo} width={82} height={82} alt="" />
+            {/* The airplane sits outside the logo's badge, so the logo is about 77% of the circle. */}
+            <img src={logo} width={74} height={74} alt="" />
           </div>
           <div style={{ fontSize: 34, fontWeight: 600 }}>{SITE_NAME}</div>
         </div>
