@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Terms",
-  description: `The terms for buying and using travel eSIMs from ${LEGAL.business}, including our refund policy and restocking fee.`,
+  description: `The terms for buying and using travel eSIMs from ${LEGAL.business}, including one-time installation, our refund policy and restocking fee.`,
   path: "/terms",
 });
 
