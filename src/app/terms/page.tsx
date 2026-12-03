@@ -144,6 +144,10 @@ export default function TermsPage() {
                 issued, we refund the missing ones automatically in the same
                 way.
               </p>
+              <p>
+                Refunds go back to the card or wallet you paid with and can take
+                5 to 10 business days to appear on your statement.
+              </p>
             </>
           ),
         },

@@ -114,6 +114,7 @@ const sections: { title: string; items: Faq[] }[] = [
         a: [
           "No refunds or exchanges once an eSIM has been installed or activated on any device.",
           "If you ask for a refund before your eSIM has been installed or activated, we refund your payment minus a 20% restocking fee. Contact us with your order number to request one.",
+          "Refunds go back to the card or wallet you paid with and can take 5 to 10 business days to appear on your statement.",
           "Please check that your phone is unlocked and supports eSIM, and that the plan covers your destination, before you buy.",
         ],
       },
