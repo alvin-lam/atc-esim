@@ -163,6 +163,19 @@ The render scripts write document properties into every flyer and business card 
 Planned work, not yet built.
 
 - **eSIM data usage:** let buyers see how much data is left on their eSIM, and for how many days, on their order page and through Find My eSIM. The server would read it from ROAM with the eSIM's ICCID, so the ROAM key stays private, and show used and remaining data with a progress bar and the end date. Before building: confirm which ROAM endpoint returns usage (the `/v1/esims/{id}` details already used by fulfillment are the likely source), how often ROAM updates it, and what it shows before the eSIM is activated. Show the time of the last update, since usage from carriers lags behind real use.
+- **Help choosing a data amount:** a short guide on plan and country pages that turns typical use (maps and messaging, social media, video calls, streaming) into a rough amount of data per day, so buyers can pick a plan size with confidence.
+- **Larger tap targets:** check every button, link and filter control on phones and bring any that are smaller than 44 by 44 px up to that size, as Apple and the WCAG guidelines recommend.
+- **Test the paid order page end to end:** run a Stripe test payment against the stand-in ROAM server, so the success page, the QR code, Save image and Email link are checked after a real payment flow without placing a real ROAM order.
+- **Test the live webhook:** send a Stripe test event to a preview deployment and confirm that fulfillment runs from the webhook alone, with the success page closed.
+- **Legal review of the refund policy:** have the 20% restocking fee and the no-refund-after-install rule reviewed for the places the store sells to.
+- **Print files without Type 3 fonts:** Chromium embeds the flyer and business card text as Type 3 fonts, which some print shops reject. Convert the text to outlines, or ask the print shop before ordering.
+- **Questions for ROAM:**
+  - what error code 2103 means and how the store should handle it;
+  - the expected format of the order `idempotencyKey`;
+  - coverage for some smaller islands and San Marino, which plan names and maps don't settle;
+  - whether the Monthly and USIP products should be sold, and how they work;
+  - where the phone number on the Global Max plans (GL16) comes from, before those plans return;
+  - which endpoint returns eSIM data usage (see the first item).
 
 ## Claude Code agents
 
