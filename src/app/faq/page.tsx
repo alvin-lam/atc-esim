@@ -96,6 +96,14 @@ const sections: { title: string; items: Faq[] }[] = [
         ],
       },
       {
+        id: "usage",
+        q: "How do I check how much data I've used?",
+        a: [
+          "Your phone tracks it. On iPhone, go to Settings > Cellular (or Mobile Data) and look at the data used by the eSIM line. On Android, go to Settings > Network & internet > SIMs, choose the eSIM, then open its data usage. Menu names vary by phone maker.",
+          "Your phone shows data used, not data left, so compare it with your plan's data amount. The count adds up from the last time the statistics were reset, so reset them before your trip (on iPhone, Reset Statistics is at the bottom of the Cellular screen). Your phone's count can differ slightly from the network's.",
+        ],
+      },
+      {
         id: "delete",
         q: "Can I delete and reinstall the eSIM, or move it to another phone?",
         a: [
