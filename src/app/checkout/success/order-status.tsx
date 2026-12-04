@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { UsagePanel } from "./usage-panel";
+import type { EsimUsage } from "@/lib/usage";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart";
 import type {
   DeliveredEsim,
@@ -69,6 +71,35 @@ export function OrderStatus() {
       clearTimeout(timer);
     };
   }, [sessionId]);
+
+  // Data usage, loaded once the eSIMs are delivered and again on Refresh.
+  const [usage, setUsage] = useState<Record<string, EsimUsage>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const delivered = status.state === "delivered";
+  const loadUsage = useCallback(async () => {
+    if (!sessionId) return;
+    setRefreshing(true);
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(sessionId)}/usage`,
+        { cache: "no-store" },
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { usage?: EsimUsage[] };
+        setUsage(
+          Object.fromEntries((data.usage ?? []).map((u) => [u.iccid, u])),
+        );
+      }
+    } catch {
+      /* usage is extra: the page works without it */
+    } finally {
+      setRefreshing(false);
+    }
+  }, [sessionId]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data from the server once
+    if (delivered) loadUsage();
+  }, [delivered, loadUsage]);
 
   // Empty the cart once payment is confirmed.
   useEffect(() => {
@@ -228,6 +259,9 @@ export function OrderStatus() {
             index={i}
             total={status.esims.length}
             orderId={status.orderId}
+            usage={e.iccid ? usage[e.iccid] : undefined}
+            refreshing={refreshing}
+            onRefresh={loadUsage}
           />
         ))}
       </div>
@@ -246,11 +280,17 @@ function EsimCard({
   index,
   total,
   orderId,
+  usage,
+  refreshing,
+  onRefresh,
 }: {
   esim: DeliveredEsim;
   index: number;
   total: number;
   orderId: string;
+  usage?: EsimUsage;
+  refreshing: boolean;
+  onRefresh: () => void;
 }) {
   const lpa = esim.activationCode;
   const card = lpa ? encodeURIComponent(lpa) : "";
@@ -264,6 +304,23 @@ function EsimCard({
     label: "Install on Android",
   };
   const mine = device === "ios" ? ios : device === "android" ? android : null;
+  // The buyer confirms the one-install rule before the install buttons work.
+  // Remembered on this device, so a return visit doesn't ask again.
+  const agreeKey = `esim-agreed-${orderId}-${esim.id || index}`;
+  const [agreed, setAgreedState] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of a saved choice
+      if (localStorage.getItem(agreeKey) === "1") setAgreedState(true);
+    } catch {}
+  }, [agreeKey]);
+  function setAgreed(v: boolean) {
+    setAgreedState(v);
+    try {
+      if (v) localStorage.setItem(agreeKey, "1");
+      else localStorage.removeItem(agreeKey);
+    } catch {}
+  }
   const other = device === "ios" ? android : ios;
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
@@ -279,6 +336,15 @@ function EsimCard({
         <p className="mt-0.5 font-mono text-xs text-muted">
           ICCID {esim.iccid}
         </p>
+      )}
+      {usage && (
+        <div className="mt-4">
+          <UsagePanel
+            usage={usage}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        </div>
       )}
 
       <div className="mt-5 grid gap-6 sm:grid-cols-[220px_1fr]">
@@ -305,7 +371,7 @@ function EsimCard({
                   })
                 }
                 title="Save the QR code, install steps and guide link as one image"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-2 hover:border-ink/40"
+                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-1.5 py-2 hover:border-ink/40"
               >
                 <svg
                   aria-hidden
@@ -324,7 +390,7 @@ function EsimCard({
               <a
                 href={selfEmail(orderId)}
                 title="Email yourself a link to this page and your order number"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-2 hover:border-ink/40"
+                className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-1.5 py-2 hover:border-ink/40"
               >
                 <svg
                   aria-hidden
@@ -347,41 +413,6 @@ function EsimCard({
           <p className="text-sm text-muted">QR code not available yet.</p>
         )}
         <div className="space-y-4 text-sm">
-          {lpa && mine && (
-            <div>
-              <a
-                href={mine.href}
-                className="block rounded-xl bg-brand px-4 py-3.5 text-center text-base font-semibold text-white hover:bg-brand-hover"
-              >
-                {device === "ios"
-                  ? "Install on this iPhone"
-                  : "Install on this phone"}
-              </a>
-              <p className="mt-1.5 text-muted">
-                You&apos;re on the phone you&apos;ll use? Tap to install. No
-                scanning needed.{" "}
-                <a href={other.href} className="underline underline-offset-2">
-                  {other.label}
-                </a>
-              </p>
-            </div>
-          )}
-          {lpa && !mine && (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <a
-                href={ios.href}
-                className="rounded-lg bg-ink px-4 py-2.5 text-center font-medium text-white hover:bg-ink/85"
-              >
-                {ios.label}
-              </a>
-              <a
-                href={android.href}
-                className="rounded-lg border border-line px-4 py-2.5 text-center font-medium hover:border-ink/40"
-              >
-                {android.label}
-              </a>
-            </div>
-          )}
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
             <strong className="font-semibold">
               Don&apos;t delete this eSIM.
@@ -390,10 +421,66 @@ function EsimCard({
             can&apos;t be added back, and installed eSIMs can&apos;t be refunded
             or exchanged. Turn it off instead.
           </p>
+          {lpa && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line px-3 py-2.5">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-brand"
+              />
+              <span>
+                I understand this eSIM can be installed only once, and I
+                won&apos;t delete it from my phone.
+              </span>
+            </label>
+          )}
+          {lpa && mine && (
+            <div>
+              <a
+                href={agreed ? mine.href : undefined}
+                aria-disabled={!agreed}
+                className={`block rounded-xl px-4 py-3.5 text-center text-base font-semibold ${agreed ? "bg-brand text-white hover:bg-brand-hover" : "cursor-not-allowed bg-line text-muted"}`}
+              >
+                {device === "ios"
+                  ? "Install on this iPhone"
+                  : "Install on this phone"}
+              </a>
+              <p className="mt-1.5 text-muted">
+                You&apos;re on the phone you&apos;ll use? Tap to install. No
+                scanning needed.{" "}
+                <a
+                  href={agreed ? other.href : undefined}
+                  aria-disabled={!agreed}
+                  className={`underline underline-offset-2 ${agreed ? "" : "cursor-not-allowed"}`}
+                >
+                  {other.label}
+                </a>
+              </p>
+            </div>
+          )}
+          {lpa && !mine && (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <a
+                href={agreed ? ios.href : undefined}
+                aria-disabled={!agreed}
+                className={`rounded-lg px-4 py-2.5 text-center font-medium ${agreed ? "bg-ink text-white hover:bg-ink/85" : "cursor-not-allowed bg-line text-muted"}`}
+              >
+                {ios.label}
+              </a>
+              <a
+                href={agreed ? android.href : undefined}
+                aria-disabled={!agreed}
+                className={`rounded-lg border border-line px-4 py-2.5 text-center font-medium ${agreed ? "hover:border-ink/40" : "cursor-not-allowed text-muted"}`}
+              >
+                {android.label}
+              </a>
+            </div>
+          )}
           <ol className="list-decimal space-y-1 pl-5 text-muted">
             <li>
               {mine
-                ? "Tap the install button above, or scan the QR code from another phone."
+                ? "Tick the box above and tap the install button, or scan the QR code from another phone."
                 : "Scan the QR code with the phone you'll travel with, using its camera or its eSIM settings."}
             </li>
             <li>
