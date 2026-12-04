@@ -232,13 +232,16 @@ export function OrderStatus() {
       </h1>
       <p className="mt-2 text-muted">
         Install it now while you have Wi-Fi, then turn it on when you land.
-        Bookmark this page: it is your copy of the QR code
-        {status.email ? `, and your receipt was sent to ${status.email}` : ""}.
+        <span className="mt-1 block">
+          Bookmark this page: it is your copy of the QR code
+          {status.email ? `, and your receipt was sent to ${status.email}` : ""}
+          .
+        </span>
       </p>
       <p className="mt-3 rounded-xl bg-paper px-4 py-3 text-sm text-muted">
-        <strong className="font-semibold text-ink">
+        <strong className="block font-semibold text-ink">
           Save your order number: {status.orderId}.
-        </strong>{" "}
+        </strong>
         If you lose this page, you can get back to it from{" "}
         <Link
           href="/find-my-esim"
@@ -321,7 +324,6 @@ function EsimCard({
       else localStorage.removeItem(agreeKey);
     } catch {}
   }
-  const other = device === "ios" ? android : ios;
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
       <h2 className="font-semibold">
@@ -414,9 +416,9 @@ function EsimCard({
         )}
         <div className="space-y-4 text-sm">
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
-            <strong className="font-semibold">
+            <strong className="block font-semibold">
               Don&apos;t delete this eSIM.
-            </strong>{" "}
+            </strong>
             It can be installed only once. If you remove it from your phone, it
             can&apos;t be added back, and installed eSIMs can&apos;t be refunded
             or exchanged. Turn it off instead.
@@ -451,20 +453,11 @@ function EsimCard({
                 aria-disabled={!agreed}
                 className={`block rounded-xl px-4 py-3.5 text-center text-base font-semibold ${agreed ? "bg-brand text-white hover:bg-brand-hover" : "cursor-not-allowed bg-line text-muted"}`}
               >
-                {device === "ios"
-                  ? "Install on this iPhone"
-                  : "Install on this phone"}
+                {mine.label}
               </a>
               <p className="mt-1.5 text-muted">
                 You&apos;re on the phone you&apos;ll use? Tap to install. No
-                scanning needed.{" "}
-                <a
-                  href={agreed ? other.href : undefined}
-                  aria-disabled={!agreed}
-                  className={`underline underline-offset-2 ${agreed ? "" : "cursor-not-allowed"}`}
-                >
-                  {other.label}
-                </a>
+                scanning needed.
               </p>
             </div>
           )}
