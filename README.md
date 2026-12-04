@@ -158,6 +158,12 @@ The render scripts write document properties into every flyer and business card 
 - **PNGs:** the same title, author and description as text fields, plus the print resolution (288 px per inch for flyers, 600 for cards), so they open at the right physical size.
 - The scripts use `pdf-lib`, a development dependency that the site itself doesn't load. Run `npm install` before rebuilding.
 
+## Roadmap
+
+Planned work, not yet built.
+
+- **eSIM data usage:** let buyers see how much data is left on their eSIM, and for how many days, on their order page and through Find My eSIM. The server would read it from ROAM with the eSIM's ICCID, so the ROAM key stays private, and show used and remaining data with a progress bar and the end date. Before building: confirm which ROAM endpoint returns usage (the `/v1/esims/{id}` details already used by fulfillment are the likely source), how often ROAM updates it, and what it shows before the eSIM is activated. Show the time of the last update, since usage from carriers lags behind real use.
+
 ## Claude Code agents
 
 Three on-demand agents live in `.claude/agents/`. They report and recommend; they never change code or place orders.
