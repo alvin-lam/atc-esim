@@ -299,6 +299,8 @@ function EsimCard({
                     planName: esim.planName,
                     orderId,
                     iccid: esim.iccid,
+                    smdpAddress: esim.smdpAddress,
+                    matchingId: esim.matchingId,
                     fileName: `esim-${orderId}${total > 1 ? `-${index + 1}` : ""}`,
                   })
                 }
@@ -385,7 +387,8 @@ function EsimCard({
               Don&apos;t delete this eSIM.
             </strong>{" "}
             It can be installed only once. If you remove it from your phone, it
-            can&apos;t be added back. Turn it off instead.
+            can&apos;t be added back, and installed eSIMs can&apos;t be refunded
+            or exchanged. Turn it off instead.
           </p>
           <ol className="list-decimal space-y-1 pl-5 text-muted">
             <li>
@@ -530,12 +533,16 @@ async function saveInstructions({
   planName,
   orderId,
   iccid,
+  smdpAddress,
+  matchingId,
   fileName,
 }: {
   qrSvg: string;
   planName: string;
   orderId: string;
   iccid?: string;
+  smdpAddress?: string;
+  matchingId?: string;
   fileName: string;
 }) {
   const W = 1080;
@@ -636,10 +643,49 @@ async function saveInstructions({
     y += 12;
     ctx.font = font(24);
     for (const l of wrap(
-      "Don't delete this eSIM. It can be installed only once. Turn it off instead.",
+      "Don't delete this eSIM. It can be installed only once, and installed eSIMs can't be refunded or exchanged. Turn it off instead.",
       W - PAD * 2,
     ))
       text(l, 24, "#92400e");
+    // Manual details last and small: a backup for phones that can't scan,
+    // such as the one this image is saved on.
+    if (smdpAddress && matchingId) {
+      y += 28;
+      if (paint) {
+        ctx.strokeStyle = "#e5e2da";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(PAD, y);
+        ctx.lineTo(W - PAD, y);
+        ctx.stroke();
+      }
+      y += 28;
+      text(
+        "If the QR code won't scan, enter these details manually:",
+        24,
+        "#5d6470",
+        600,
+      );
+      y += 4;
+      const mono = (label: string, value: string) => {
+        text(label, 22, "#5d6470");
+        ctx.font = `400 24px ui-monospace, Menlo, Consolas, monospace`;
+        const lines: string[] = [];
+        for (let i = 0; i < value.length; i += 60)
+          lines.push(value.slice(i, i + 60));
+        for (const l of lines) {
+          if (paint) {
+            ctx.font = `400 24px ui-monospace, Menlo, Consolas, monospace`;
+            ctx.fillStyle = "#14171c";
+            ctx.fillText(l, PAD, y + 24);
+          }
+          y += 24 * 1.4;
+        }
+        y += 8;
+      };
+      mono("SM-DP+ address", smdpAddress);
+      mono("Activation code", matchingId);
+    }
     return y + PAD - 24;
   };
 
