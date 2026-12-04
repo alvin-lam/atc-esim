@@ -22,7 +22,7 @@ export async function generateMetadata() {
   const from = formatPrice(Math.min(...plans.map((p) => p.priceCents)));
   return pageMeta({
     title: SITE_NAME,
-    description: `Buy a travel eSIM before you travel. Plans for 170+ countries and territories from ${from}. Scan the QR code, switch it on when you arrive and get online.`,
+    description: `Buy a travel eSIM before you travel. Plans for 160+ countries and territories from ${from}. Scan the QR code, switch it on when you arrive and get online.`,
     path: "/",
     absoluteTitle: true,
   });

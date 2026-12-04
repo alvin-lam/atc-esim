@@ -6,7 +6,7 @@ import { SITE_NAME } from "@/lib/config";
 // The image shown when a link to the store is shared (social media, chat apps).
 // It matches the printed flyers: brand green, a white and gold headline, and
 // the eSIM artwork.
-export const alt = `${SITE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries and territories`;
+export const alt = `${SITE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 160+ countries and territories`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -80,7 +80,7 @@ export default async function Image() {
               lineHeight: 1.3,
             }}
           >
-            Travel eSIMs for 170+ countries and territories. QR code delivered
+            Travel eSIMs for 160+ countries and territories. QR code delivered
             instantly.
           </div>
         </div>

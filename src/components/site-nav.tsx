@@ -14,7 +14,7 @@ const PLAN_LINKS = [
   {
     href: "/destinations",
     label: "Destination",
-    note: "170+ countries and territories",
+    note: "160+ countries and territories",
     icon: "📍",
   },
   {

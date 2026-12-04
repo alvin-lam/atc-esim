@@ -146,7 +146,7 @@ exercise each one through the real page:
 
 ### 3. Data that may be out of date
 - Compare the live catalog with what the pages claim: the number of
-  countries ("170+"), regions, and "from" prices on the home, country and
+  countries ("160+"), regions, and "from" prices on the home, country and
   region pages and in page titles and descriptions.
 - Spot-check five plans against the ROAM API (read-only product listing
   only), including one global and one regional plan: price, data, days and

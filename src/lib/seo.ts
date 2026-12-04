@@ -11,14 +11,14 @@ const SHARE_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: `${SITE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 170+ countries and territories`,
+  alt: `${SITE_NAME}: Arrive connected. Skip the roaming bill. Travel eSIMs for 160+ countries and territories`,
 };
 
 /** Roughly how many title characters search results display. */
 const MAX_TITLE = 60;
 
 export const SITE_DESCRIPTION =
-  "Buy a travel eSIM before you travel. Plans for 170+ countries and territories. Scan the QR code, switch it on when you arrive and get online.";
+  "Buy a travel eSIM before you travel. Plans for 160+ countries and territories. Scan the QR code, switch it on when you arrive and get online.";
 
 /**
  * Metadata for one page: title, description, canonical URL and social previews.
