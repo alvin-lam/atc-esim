@@ -40,6 +40,13 @@ export async function GET(
       { headers: noStore },
     );
   } catch (err) {
+    // An unknown session id is "not found", as on the order route.
+    if ((err as { type?: string })?.type === "StripeInvalidRequestError") {
+      return NextResponse.json(
+        { usage: [] },
+        { status: 404, headers: noStore },
+      );
+    }
     console.error("[usage] error", sessionId, err);
     return NextResponse.json(
       { error: "Usage isn't available right now." },
