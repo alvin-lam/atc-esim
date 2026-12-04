@@ -144,15 +144,6 @@ export default async function Home() {
             <Check />
             Secure checkout by Stripe (card, Apple Pay, Google Pay)
           </li>
-          <li className="flex items-center gap-1.5">
-            <Check />
-            <Link
-              href="/contact"
-              className="underline underline-offset-2 hover:text-ink"
-            >
-              Email support
-            </Link>
-          </li>
         </ul>
       </section>
 
