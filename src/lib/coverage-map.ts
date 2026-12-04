@@ -182,15 +182,27 @@ export function zoomOnly(covered: Covered[], mode: MapMode): Covered[] {
  * polar islands don't stretch a regional frame. Those parts are still drawn;
  * they just don't decide where the map is centred.
  */
-function mainland(f: CountryFeature, minShare = 0): CountryFeature {
+function mainland(f: CountryFeature, tight = false): CountryFeature {
   if (f.geometry.type !== "MultiPolygon") return f;
   const parts = f.geometry.coordinates.map((coords) => {
     const poly: Polygon = { type: "Polygon", coordinates: coords };
     return { coords, area: geoArea(poly), centre: geoCentroid(poly) };
   });
   const largest = parts.reduce((a, b) => (b.area > a.area ? b : a));
-  // With minShare, pieces smaller than that share of the land are left out too.
-  const minArea = minShare * parts.reduce((sum, p) => sum + p.area, 0);
+  const total = parts.reduce((sum, p) => sum + p.area, 0);
+  // `tight` (country maps): islands under 0.5% of the land are left out, and
+  // so are islands under 5% more than about 5 degrees beyond the main landmass
+  // (Portugal's Azores and Madeira). Tasmania, Corsica and Mallorca stay in.
+  const [[bx0, by0], [bx1, by1]] = geoBounds({
+    type: "Polygon",
+    coordinates: largest.coords,
+  });
+  const nearLargest = ([x, y]: [number, number]) =>
+    x >= bx0 - 5 && x <= bx1 + 5 && y >= by0 - 5 && y <= by1 + 5;
+  const bigEnough = (p: (typeof parts)[number]) =>
+    !tight ||
+    p.area >= 0.05 * total ||
+    (p.area >= 0.005 * total && nearLargest(p.centre));
   const MAX_DISTANCE = 0.45; // radians, about 26 degrees of arc
   // Polar islands (Svalbard, the Canadian Arctic) are left out too: the regional
   // Mercator view stretches high latitudes so much that they'd zoom the map out.
@@ -200,7 +212,7 @@ function mainland(f: CountryFeature, minShare = 0): CountryFeature {
         p === largest ||
         (geoDistance(p.centre, largest.centre) <= MAX_DISTANCE &&
           Math.abs(p.centre[1]) <= 68 &&
-          p.area >= minArea),
+          bigEnough(p)),
     )
     .map((p) => p.coords);
   return { ...f, geometry: { type: "MultiPolygon", coordinates: near } };
@@ -422,10 +434,9 @@ function partFeature(
 /**
  * A Mercator projection centred on one place with a thin margin of neighbors
  * and sea around it. Overseas parts are left out of the frame (see
- * `mainland`), and so are islands under 0.5% of the place's land, so a speck
- * like South Africa's Prince Edward Islands doesn't zoom the map out (they
- * are still drawn when they fall inside it; Tasmania, Sicily and Mallorca stay
- * in). A frame that crosses the 180th meridian (New Zealand, Fiji) is rotated
+ * `mainland`), and so are small or far-flung islands, so specks like South
+ * Africa's Prince Edward Islands or Portugal's Azores don't zoom the map out
+ * (they are still drawn when they fall inside it). A frame that crosses the 180th meridian (New Zealand, Fiji) is rotated
  * to stay in one piece, and very small places get a minimum frame.
  */
 function countryProjection(land: CountryFeature): {
@@ -433,7 +444,7 @@ function countryProjection(land: CountryFeature): {
   span: number;
 } {
   const { width, height } = MAP_SIZE.zoom;
-  const [[x0, y0], [x1raw, y1]] = geoBounds(mainland(land, 0.005));
+  const [[x0, y0], [x1raw, y1]] = geoBounds(mainland(land, true));
   const x1 = x1raw < x0 ? x1raw + 360 : x1raw;
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
