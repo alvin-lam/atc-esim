@@ -170,12 +170,14 @@ Planned work, not yet built.
 - **Test the live webhook:** send a Stripe test event to a preview deployment and confirm that fulfillment runs from the webhook alone, with the success page closed.
 - **Legal review of the refund policy:** have the 20% restocking fee and the no-refund-after-install rule reviewed for the places the store sells to.
 - **Print files without Type 3 fonts:** Chromium embeds the flyer and business card text as Type 3 fonts, which some print shops reject. Convert the text to outlines, or ask the print shop before ordering.
+- **Customer top-ups (if ROAM supports them):** let buyers add data to the eSIM they already have from its order page, so the low-data note can say "Add more data" instead of suggesting a second eSIM.
 - **Questions for ROAM:**
   - what error code 2103 means and how the store should handle it;
   - the expected format of the order `idempotencyKey`;
   - coverage for some smaller islands and San Marino, which plan names and maps don't settle;
   - whether the Monthly and USIP products should be sold, and how they work;
-  - where the phone number on the Global Max plans (GL16) comes from, before those plans return.
+  - where the phone number on the Global Max plans (GL16) comes from, before those plans return;
+  - whether a partner can add data or days to an existing eSIM by ICCID through the API, and if so, which endpoint and which products qualify. A check found no top-up products in the catalog and no top-up route for this key, so today a buyer who needs more data buys a second plan, which arrives as a new eSIM.
 
 ## Claude Code agents
 
