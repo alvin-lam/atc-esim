@@ -135,6 +135,25 @@ export default async function Home() {
             totalCount={destinations.length}
           />
         </div>
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+          <li className="flex items-center gap-1.5">
+            <Check />
+            QR code right after payment
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Check />
+            Secure checkout by Stripe (card, Apple Pay, Google Pay)
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Check />
+            <Link
+              href="/contact"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              Email support
+            </Link>
+          </li>
+        </ul>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -154,11 +173,15 @@ export default async function Home() {
             <li key={d.code}>
               <Link
                 href={`/country/${d.code.toLowerCase()}`}
-                className="flex h-full items-center gap-3 rounded-2xl border border-line bg-card p-3 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-sm sm:p-4"
+                className="flex h-full items-center gap-3 rounded-2xl border border-line bg-card p-3 transition hover:-translate-y-0.5 hover:border-ink/25 motion-reduce:transition-none motion-reduce:hover:translate-y-0 hover:shadow-sm sm:p-4"
               >
-                <span className="flag text-2xl sm:text-3xl">{flagEmoji(d.code)}</span>
+                <span className="flag text-2xl sm:text-3xl">
+                  {flagEmoji(d.code)}
+                </span>
                 <span className="min-w-0">
-                  <span className="block leading-snug font-medium">{d.name}</span>
+                  <span className="block leading-snug font-medium">
+                    {d.name}
+                  </span>
                   <span className="text-sm text-muted">
                     from {formatPrice(d.fromCents)}
                   </span>
@@ -241,7 +264,7 @@ export default async function Home() {
         id="how"
         className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6"
       >
-        <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">How It Works</h2>
         <ol className="mt-5 grid gap-4 md:grid-cols-3">
           {[
             [
@@ -271,5 +294,25 @@ export default async function Home() {
         </ol>
       </section>
     </>
+  );
+}
+
+/** Small green tick for the trust row under the search. */
+function Check() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 20 20"
+      className="size-4 shrink-0 text-brand"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+    >
+      <path
+        d="m4.5 10.5 3.5 3.5 7.5-8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

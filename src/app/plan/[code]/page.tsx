@@ -265,7 +265,7 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
                 Check yours
               </Link>
             </li>
-            <li>✓ Keep your number for calls and texts</li>
+            <li>✓ Your main SIM stays on for calls and texts</li>
           </ul>
         </aside>
       </div>

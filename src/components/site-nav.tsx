@@ -32,7 +32,7 @@ const PLAN_LINKS = [
 ];
 
 const PAGE_LINKS = [
-  { href: "/#how", label: "How it works" },
+  { href: "/#how", label: "How It Works" },
   { href: "/find-my-esim", label: "Find My eSIM" },
   { href: "/faq", label: "FAQ" },
 ];
@@ -241,7 +241,10 @@ function MobileMenu() {
 /** The header's main navigation. `cart` is the cart button, shown at every width. */
 export function SiteNav({ cart }: { cart: ReactNode }) {
   return (
-    <nav aria-label="Main" className="flex items-center gap-2 max-[359px]:gap-1.5 lg:gap-4">
+    <nav
+      aria-label="Main"
+      className="flex items-center gap-2 max-[359px]:gap-1.5 lg:gap-4"
+    >
       <div className="hidden items-center gap-1 md:flex lg:gap-4">
         <PlansMenu />
         {PAGE_LINKS.map((l) => (

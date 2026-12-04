@@ -176,7 +176,7 @@ export function OrderStatus() {
     return (
       <div className="flex flex-col items-center py-16 text-center">
         <span
-          className="size-10 animate-spin rounded-full border-4 border-brand-soft border-t-brand"
+          className="size-10 animate-spin rounded-full motion-reduce:animate-none border-4 border-brand-soft border-t-brand"
           aria-hidden
         />
         <p className="mt-5 text-lg font-medium" role="status">
@@ -227,6 +227,7 @@ export function OrderStatus() {
             esim={e}
             index={i}
             total={status.esims.length}
+            orderId={status.orderId}
           />
         ))}
       </div>
@@ -244,13 +245,26 @@ function EsimCard({
   esim,
   index,
   total,
+  orderId,
 }: {
   esim: DeliveredEsim;
   index: number;
   total: number;
+  orderId: string;
 }) {
   const lpa = esim.activationCode;
   const card = lpa ? encodeURIComponent(lpa) : "";
+  const device = useDevice();
+  const ios = {
+    href: `https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=${card}`,
+    label: "Install on iPhone",
+  };
+  const android = {
+    href: `https://esimsetup.android.com/esim_qrcode_provisioning?carddata=${card}`,
+    label: "Install on Android",
+  };
+  const mine = device === "ios" ? ios : device === "android" ? android : null;
+  const other = device === "ios" ? android : ios;
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
       <h2 className="font-semibold">
@@ -269,36 +283,109 @@ function EsimCard({
 
       <div className="mt-5 grid gap-6 sm:grid-cols-[220px_1fr]">
         {esim.qrSvg ? (
-          <div
-            className="aspect-square w-full max-w-[220px] rounded-xl border border-line bg-white p-2"
-            role="img"
-            aria-label="eSIM QR code"
-            dangerouslySetInnerHTML={{ __html: esim.qrSvg }}
-          />
+          <div className="mx-auto w-full max-w-[220px] sm:mx-0">
+            <div
+              className="aspect-square w-full rounded-xl border border-line bg-white p-2"
+              role="img"
+              aria-label="eSIM QR code"
+              dangerouslySetInnerHTML={{ __html: esim.qrSvg }}
+            />
+            <div className="mt-2 grid grid-cols-2 gap-2 text-sm font-medium">
+              <button
+                type="button"
+                onClick={() =>
+                  saveQr(esim.qrSvg!, esim.iccid || String(index + 1))
+                }
+                title="Save the QR code as an image"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-2 hover:border-ink/40"
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+                </svg>
+                Save QR
+              </button>
+              <a
+                href={selfEmail(orderId)}
+                title="Email yourself a link to this page and your order number"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-2 hover:border-ink/40"
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+                Email link
+              </a>
+            </div>
+          </div>
         ) : (
           <p className="text-sm text-muted">QR code not available yet.</p>
         )}
         <div className="space-y-4 text-sm">
-          {lpa && (
+          {lpa && mine && (
+            <div>
+              <a
+                href={mine.href}
+                className="block rounded-xl bg-brand px-4 py-3.5 text-center text-base font-semibold text-white hover:bg-brand-hover"
+              >
+                {device === "ios"
+                  ? "Install on this iPhone"
+                  : "Install on this phone"}
+              </a>
+              <p className="mt-1.5 text-muted">
+                You&apos;re on the phone you&apos;ll use? Tap to install. No
+                scanning needed.{" "}
+                <a href={other.href} className="underline underline-offset-2">
+                  {other.label}
+                </a>
+              </p>
+            </div>
+          )}
+          {lpa && !mine && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <a
-                href={`https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=${card}`}
+                href={ios.href}
                 className="rounded-lg bg-ink px-4 py-2.5 text-center font-medium text-white hover:bg-ink/85"
               >
-                Install on iPhone
+                {ios.label}
               </a>
               <a
-                href={`https://esimsetup.android.com/esim_qrcode_provisioning?carddata=${card}`}
+                href={android.href}
                 className="rounded-lg border border-line px-4 py-2.5 text-center font-medium hover:border-ink/40"
               >
-                Install on Android
+                {android.label}
               </a>
             </div>
           )}
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <strong className="font-semibold">
+              Don&apos;t delete this eSIM.
+            </strong>{" "}
+            It can be installed only once. If you remove it from your phone, it
+            can&apos;t be added back. Turn it off instead.
+          </p>
           <ol className="list-decimal space-y-1 pl-5 text-muted">
             <li>
-              Scan the QR code from another screen, or tap the install button on
-              your phone.
+              {mine
+                ? "Tap the install button above, or scan the QR code from another phone."
+                : "Scan the QR code with the phone you'll travel with, using its camera or its eSIM settings."}
             </li>
             <li>
               Label the new line &quot;Travel&quot; and keep your main line for
@@ -394,4 +481,37 @@ function ShortfallNotice({
       {shortfall.refund !== "succeeded" && contact}
     </div>
   );
+}
+
+/** Which kind of phone this page is open on, so its install button can come first. */
+function useDevice(): "ios" | "android" | "other" {
+  const [device, setDevice] = useState<"ios" | "android" | "other">("other");
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    // iPads report a Mac user agent, but have touch.
+    const ios =
+      /iPhone|iPad|iPod/.test(ua) ||
+      (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    // The user agent is only readable in the browser, after the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDevice(ios ? "ios" : /Android/.test(ua) ? "android" : "other");
+  }, []);
+  return device;
+}
+
+/** A mailto: link with this page's address and the order number, for the buyer's own records. */
+function selfEmail(orderId: string): string {
+  const url = typeof window === "undefined" ? "" : window.location.href;
+  const subject = `My travel eSIM, order ${orderId}`;
+  const body = `My eSIM QR code and install buttons:\n${url}\n\nOrder number: ${orderId}\nIf the link stops working, use Find My eSIM with the order number and the email I paid with.`;
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/** Downloads the QR code as an SVG file. */
+function saveQr(svg: string, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  a.download = `esim-qr-${name}.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
