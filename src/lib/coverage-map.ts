@@ -480,6 +480,148 @@ function countryProjection(land: CountryFeature): {
 }
 
 /**
+ * Islands that fall outside a country map's frame but matter to travelers get
+ * a small inset box in a corner, like Alaska and Hawaii on a U.S. map. `has`
+ * picks the country's pieces by their centre (longitude, latitude). Insets in
+ * the same corner sit side by side.
+ */
+type Corner = "bl" | "br" | "tl" | "tr";
+type Inset = {
+  name: string;
+  corner: Corner;
+  has: (lon: number, lat: number) => boolean;
+  width?: number;
+  height?: number;
+  /** Draw with the lighter 1:50m outline at normal size (Alaska's detailed coastline alone would double the U.S. map). */
+  light?: boolean;
+};
+const INSETS: Record<string, Inset[]> = {
+  US: [
+    {
+      name: "Alaska",
+      corner: "bl",
+      has: (x, y) => y > 50 && (x < -129 || x > 170),
+      width: 210,
+      height: 140,
+      light: true,
+    },
+    {
+      name: "Hawaii",
+      corner: "bl",
+      has: (x, y) => x > -161 && x < -154 && y > 18 && y < 23,
+    },
+  ],
+  ES: [
+    { name: "Canary Islands", corner: "bl", has: (x, y) => x < -13 && y < 30 },
+  ],
+  PT: [
+    {
+      name: "Azores",
+      corner: "tl",
+      has: (x) => x < -24,
+      width: 220,
+      height: 130,
+    },
+    {
+      name: "Madeira",
+      corner: "bl",
+      has: (x, y) => x > -18 && x < -15 && y > 32 && y < 34, // not the Selvagens
+    },
+  ],
+  JP: [
+    {
+      name: "Okinawa",
+      corner: "br",
+      // Okinawa, Miyako and Yaeyama. The Daito, Senkaku and Amami islands are
+      // left out because they would stretch the box and shrink the rest.
+      has: (x, y) =>
+        x > 122 && x < 128.5 && y < 27.1 && y > 23.5 && !(x < 124 && y > 25.5),
+      width: 260,
+      height: 160,
+    },
+  ],
+  GB: [{ name: "Shetland", corner: "tr", has: (_, y) => y > 59.7 }],
+};
+
+/** The inset boxes for one country map, drawn over its corners. */
+function insetsSvg(
+  code: string,
+  own: CountryFeature,
+  ownDetailed: CountryFeature,
+  name: string,
+  shapes: Shape[],
+): string {
+  const list = INSETS[code];
+  if (!list) return "";
+  const polygons = (f: CountryFeature) =>
+    f.geometry.type === "MultiPolygon"
+      ? f.geometry.coordinates
+      : f.geometry.type === "Polygon"
+        ? [f.geometry.coordinates]
+        : [];
+  const { width: W, height: H } = MAP_SIZE.zoom;
+  const used: Record<Corner, number> = { bl: 0, br: 0, tl: 0, tr: 0 };
+  const covered = new Map([[code, name]]);
+  return list
+    .map((inset) => {
+      const pick = (f: CountryFeature) =>
+        polygons(f).filter((coords) => {
+          const [x, y] = geoCentroid({ type: "Polygon", coordinates: coords });
+          return inset.has(x, y);
+        });
+      const light = inset.light ? pick(own) : [];
+      const keep = light.length ? light : pick(ownDetailed);
+      if (!keep.length) return "";
+      const islands: CountryFeature = {
+        type: "Feature",
+        properties: { name },
+        geometry: { type: "MultiPolygon", coordinates: keep },
+      };
+      const w = inset.width ?? 170;
+      const h = inset.height ?? 120;
+      const label = 18; // room for the name under the islands
+      const [lon] = geoCentroid(islands);
+      const projection = geoMercator()
+        .rotate([-lon, 0])
+        .fitExtent(
+          [
+            [10, 10],
+            [w - 10, h - 10 - label],
+          ],
+          islands,
+        )
+        .clipExtent([
+          [0, 0],
+          [w, h],
+        ]);
+      const path = geoPath(projection).digits(1);
+      // Neighbors give context (Canada beside Alaska, Morocco near the Canaries).
+      const land =
+        shapes
+          .filter((s) => s.code !== code)
+          .map((s) => shapePath(path(s.feature) ?? "", s, covered))
+          .join("") +
+        `<path d="${path(islands) ?? ""}" fill="${COLORS.covered}" data-n="${esc(name)}" data-s="c"/>`;
+      const left = inset.corner.endsWith("l");
+      const top = inset.corner.startsWith("t");
+      const x = left
+        ? 12 + used[inset.corner]
+        : W - 12 - w - used[inset.corner];
+      const y = top ? 12 : H - 12 - h;
+      used[inset.corner] += w + 10;
+      return (
+        `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="hidden">` +
+        `<rect width="${w}" height="${h}" fill="${COLORS.sea}"/>` +
+        `<g stroke="${COLORS.border}" stroke-width="0.8" stroke-linejoin="round">${land}</g>` +
+        `<text x="8" y="${h - 8}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="600" fill="#3f4650" pointer-events="none">${esc(inset.name)}</text>` +
+        `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="6" fill="none" stroke="#9aa4ab" stroke-width="1" pointer-events="none"/>` +
+        `</svg>`
+      );
+    })
+    .join("");
+}
+
+/**
  * State, province, canton and region lines inside 20 countries (US, Canada,
  * Australia, Mexico, Brazil, Argentina, Germany, Switzerland, Austria, Spain,
  * Italy, France, UK, Japan, China, India, Malaysia, UAE, South Africa, New
@@ -537,6 +679,20 @@ export async function countrySvg(
   const innerSvg = inner
     ? `<path d="${inner}" fill="none" stroke="${COLORS.border}" stroke-opacity="0.85" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"${high ? ' vector-effect="non-scaling-stroke"' : ""}/>`
     : "";
+  const insets = own
+    ? // Neighbors in insets, and insets marked `light`, use the lighter 1:50m
+      // outlines unless zoomed in.
+      insetsSvg(
+        place.code,
+        high
+          ? own.feature
+          : (SHAPES_50.find((s) => s.code === place.code)?.feature ??
+              own.feature),
+        own.feature,
+        place.name,
+        high ? fine : SHAPES_50,
+      )
+    : "";
   const { width, height } = MAP_SIZE.zoom;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">` +
@@ -545,6 +701,9 @@ export async function countrySvg(
       ? `<g stroke="${COLORS.border}" stroke-width="1" stroke-linejoin="round">${land.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')}</g>`
       : `<g stroke="${COLORS.border}" stroke-width="0.8" stroke-linejoin="round">${land}</g>`) +
     innerSvg +
+    (high
+      ? insets.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')
+      : insets) +
     `</svg>`
   );
 }
