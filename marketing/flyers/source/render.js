@@ -3,6 +3,7 @@
 // Run from the repo root: node marketing/flyers/source/render.js
 // Needs Playwright with Chromium. It is not a dependency of the site.
 const { chromium } = require("playwright");
+const { setPdfProps, setPngProps } = require("../../source/file-props");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -15,6 +16,7 @@ const VARIANTS = [
   ["esim", path.join(REPO, "marketing/qr/qr-esim.svg")],
 ];
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "flyers-"));
+const QR_LABEL = { "travel-logo": "travel logo QR code", esim: "eSIM artwork QR code" };
 
 /** One flyer's page, with the given QR code. */
 function flyerHtml(qr) {
@@ -43,7 +45,7 @@ function twoUpHtml(left, right) {
   const browser = await chromium.launch();
 
   /** Writes the PDF and a PNG preview at 288 px per inch. */
-  async function render(name, html, widthIn) {
+  async function render(name, html, widthIn, title) {
     const file = path.join(TMP, `${name}.html`);
     fs.writeFileSync(file, html);
     const page = await browser.newPage({ viewport: { width: widthIn * 96, height: 816 }, deviceScaleFactor: 3 });
@@ -51,17 +53,30 @@ function twoUpHtml(left, right) {
     await page.pdf({ path: path.join(OUT, `${name}.pdf`), width: `${widthIn}in`, height: "8.5in", printBackground: true });
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     await page.close();
+    await setPdfProps(path.join(OUT, `${name}.pdf`), title);
+    setPngProps(path.join(OUT, `${name}.png`), title, 288);
   }
 
   const sheets = {};
   for (const [name, qr] of VARIANTS) {
     const html = flyerHtml(qr);
     sheets[name] = sheetOf(html);
-    await render(`flyer-${name}`, html, 5.5);
-    await render(`flyer-${name}-2up-letter`, twoUpHtml(sheets[name], sheets[name]), 11);
+    const label = QR_LABEL[name];
+    await render(`flyer-${name}`, html, 5.5, `eSIM by All Trips Considered flyer, ${label}`);
+    await render(
+      `flyer-${name}-2up-letter`,
+      twoUpHtml(sheets[name], sheets[name]),
+      11,
+      `eSIM by All Trips Considered flyers, two per US Letter sheet, ${label}`,
+    );
   }
   // One of each on the same sheet.
-  await render("flyer-both-2up-letter", twoUpHtml(sheets["travel-logo"], sheets.esim), 11);
+  await render(
+    "flyer-both-2up-letter",
+    twoUpHtml(sheets["travel-logo"], sheets.esim),
+    11,
+    "eSIM by All Trips Considered flyers, one of each QR code on a US Letter sheet",
+  );
 
   await browser.close();
   fs.rmSync(TMP, { recursive: true, force: true });

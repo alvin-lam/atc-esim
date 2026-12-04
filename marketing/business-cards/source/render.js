@@ -17,6 +17,7 @@
 // On the Letter sheet each vertical card is turned sideways in a standard 3.5 x 2 in slot,
 // fronts one way and backs the other, so they line up when the printer flips on the long edge.
 const { chromium } = require("playwright");
+const { setPdfProps, setPngProps } = require("../../source/file-props");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -28,6 +29,9 @@ const VARIANTS = [
   ["travel-logo", "marketing/qr/qr-travel-logo.svg"],
   ["esim", "marketing/qr/qr-esim.svg"],
 ];
+
+const QR_LABEL = { "travel-logo": "travel logo QR code", esim: "eSIM artwork QR code" };
+const CARD = "eSIM by All Trips Considered business card";
 
 const W = 3.5; // trim width, inches
 const H = 2; // trim height, inches
@@ -90,7 +94,7 @@ function face(kind, qr, bleed) {
       <img class="qr" src="${file(qr)}" alt="QR code for esim.alltripsconsidered.com">
       <div class="side" style="width:1.62in">
         <h2>Scan to find your plan</h2>
-        <p>Travel eSIMs for 170+ countries and territories.</p>
+        <p>Travel eSIMs for 160+ countries and territories.</p>
         <div class="contact"><b>Questions?</b><br>esim@alltripsconsidered.com</div>
       </div>
     </div>
@@ -115,7 +119,7 @@ function vface(kind, qr, bleed) {
     <div class="stack" style="${box};justify-content:center">
       <img class="vqr" src="${file(qr)}" alt="QR code for esim.alltripsconsidered.com">
       <h2>Scan to find your plan</h2>
-      <p>Travel eSIMs for 170+ countries<br>and territories.</p>
+      <p>Travel eSIMs for 160+ countries<br>and territories.</p>
       <div class="contact"><b>Questions?</b><br>esim@alltripsconsidered.com</div>
     </div>
   </div>`;
@@ -161,7 +165,7 @@ function sheet(kind, qr, vertical = false) {
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "cards-"));
   const browser = await chromium.launch();
 
-  async function pdf(name, pages, w, h) {
+  async function pdf(name, pages, w, h, title) {
     const html = page(pages.map((p) => `<div style="break-after:page">${p}</div>`).join(""), w, h);
     const f = path.join(TMP, `${name}.html`);
     fs.writeFileSync(f, html);
@@ -169,9 +173,10 @@ function sheet(kind, qr, vertical = false) {
     await p.goto(`file://${f}`, { waitUntil: "networkidle" });
     await p.pdf({ path: path.join(OUT, `${name}.pdf`), width: `${w}in`, height: `${h}in`, printBackground: true });
     await p.close();
+    await setPdfProps(path.join(OUT, `${name}.pdf`), title);
   }
 
-  async function png(name, body, w = W, h = H) {
+  async function png(name, title, body, w = W, h = H) {
     const f = path.join(TMP, `${name}.html`);
     fs.writeFileSync(f, page(body, w, h));
     // 600 px per inch: 2100 x 1200 (1200 x 2100 for vertical cards).
@@ -179,22 +184,49 @@ function sheet(kind, qr, vertical = false) {
     await p.goto(`file://${f}`, { waitUntil: "networkidle" });
     await p.screenshot({ path: path.join(OUT, `${name}.png`) });
     await p.close();
+    setPngProps(path.join(OUT, `${name}.png`), title, 600);
   }
 
   for (const [name, qr] of VARIANTS) {
-    await pdf(`card-${name}`, [face("front", qr, BLEED), face("back", qr, BLEED)], W + 2 * BLEED, H + 2 * BLEED);
-    await pdf(`card-${name}-10up-letter`, [sheet("front", qr), sheet("back", qr)], 8.5, 11);
-    await png(`card-${name}-back`, face("back", qr, 0));
+    const label = QR_LABEL[name];
+    await pdf(
+      `card-${name}`,
+      [face("front", qr, BLEED), face("back", qr, BLEED)],
+      W + 2 * BLEED,
+      H + 2 * BLEED,
+      `${CARD}, ${label}, print-shop file with bleed`,
+    );
+    await pdf(
+      `card-${name}-10up-letter`,
+      [sheet("front", qr), sheet("back", qr)],
+      8.5,
+      11,
+      `${CARD}s, ten per US Letter sheet, ${label}`,
+    );
+    await png(`card-${name}-back`, `${CARD} back, ${label}`, face("back", qr, 0));
   }
-  await png("card-front", face("front", "", 0));
+  await png("card-front", `${CARD} front`, face("front", "", 0));
 
   for (const [name, qr] of VARIANTS) {
+    const label = QR_LABEL[name];
     const vb = [vface("front", qr, BLEED), vface("back", qr, BLEED)];
-    await pdf(`card-vertical-${name}`, vb, H + 2 * BLEED, W + 2 * BLEED);
-    await pdf(`card-vertical-${name}-10up-letter`, [sheet("front", qr, true), sheet("back", qr, true)], 8.5, 11);
-    await png(`card-vertical-${name}-back`, vface("back", qr, 0), H, W);
+    await pdf(
+      `card-vertical-${name}`,
+      vb,
+      H + 2 * BLEED,
+      W + 2 * BLEED,
+      `Vertical ${CARD}, ${label}, print-shop file with bleed`,
+    );
+    await pdf(
+      `card-vertical-${name}-10up-letter`,
+      [sheet("front", qr, true), sheet("back", qr, true)],
+      8.5,
+      11,
+      `Vertical ${CARD}s, ten per US Letter sheet, ${label}`,
+    );
+    await png(`card-vertical-${name}-back`, `Vertical ${CARD} back, ${label}`, vface("back", qr, 0), H, W);
   }
-  await png("card-vertical-front", vface("front", "", 0), H, W);
+  await png("card-vertical-front", `Vertical ${CARD} front`, vface("front", "", 0), H, W);
   await browser.close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log("Business cards written to", OUT);
