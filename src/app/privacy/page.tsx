@@ -132,10 +132,13 @@ export default function PrivacyPage() {
           heading: "Cookies and similar technologies",
           body: (
             <p>
-              We do not use advertising or analytics cookies. Your cart is kept
-              in your browser&apos;s local storage, which you can clear at any
-              time in your browser settings. Stripe&apos;s checkout page uses
-              its own cookies to process payments and prevent fraud.
+              We do not use advertising or analytics cookies. Your
+              browser&apos;s local storage keeps two things: your cart, and
+              whether you ticked the install checkbox on your order page, so you
+              don&apos;t have to tick it again. Neither is sent to us, and you
+              can clear both at any time in your browser settings. Stripe&apos;s
+              checkout page uses its own cookies to process payments and prevent
+              fraud.
             </p>
           ),
         },
