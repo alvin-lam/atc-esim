@@ -167,7 +167,7 @@ export default function CartPage() {
 
         <aside className="h-fit rounded-2xl border border-line bg-card p-6">
           <div className="flex justify-between text-lg font-semibold">
-            <span>Total</span>
+            <span>Total (USD)</span>
             <span className="tabular-nums">{formatPrice(subtotalCents)}</span>
           </div>
           <p className="mt-1 text-sm text-muted">

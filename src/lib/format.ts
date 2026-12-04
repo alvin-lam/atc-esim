@@ -4,7 +4,10 @@
  * "(nonhkip)" that uses a local IP address.
  */
 export type IpRoute = "hk" | "local";
-export const IP_ROUTE_LABEL: Record<IpRoute, string> = { hk: "Hong Kong IP", local: "Local IP" };
+export const IP_ROUTE_LABEL: Record<IpRoute, string> = {
+  hk: "Hong Kong IP",
+  local: "Local IP",
+};
 
 export function formatPrice(cents: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
@@ -16,8 +19,28 @@ export function formatPrice(cents: number, currency = "USD"): string {
   }).format(cents / 100);
 }
 
+/**
+ * Price per GB of the plan's total data, in cents, for comparing value. A
+ * daily plan counts its allowance for each day it lasts.
+ */
+export function centsPerGb(p: {
+  priceCents: number;
+  dataMb: number;
+  days: number;
+  daily: boolean;
+}): number {
+  const totalMb = p.daily ? p.dataMb * p.days : p.dataMb;
+  return totalMb > 0 ? (p.priceCents * 1024) / totalMb : Infinity;
+}
+
+/** "$0.88/GB", from centsPerGb. */
+export function formatPerGb(cents: number, currency = "USD"): string {
+  return `${formatPrice(Math.round(cents), currency)}/GB`;
+}
+
 export function formatData(mb: number, daily = false): string {
-  const label = mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
+  const label =
+    mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;
   return daily ? `${label}/day` : label;
 }
 
@@ -29,8 +52,11 @@ export function formatDays(days: number): string {
 export function flagEmoji(code: string): string {
   // Subdivision codes such as "BQ-BO" (Bonaire) use their country's flag.
   const cc = code.toUpperCase().slice(0, 2);
-  if (!/^[A-Z]{2}$/.test(cc) || (code.length > 2 && code[2] !== "-")) return "🌐";
-  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  if (!/^[A-Z]{2}$/.test(cc) || (code.length > 2 && code[2] !== "-"))
+    return "🌐";
+  return String.fromCodePoint(
+    ...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65),
+  );
 }
 
 export function slugify(s: string): string {

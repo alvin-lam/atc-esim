@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Plan } from "@/lib/catalog";
 import {
+  centsPerGb,
   flagEmoji,
   formatData,
   formatDays,
+  formatPerGb,
   formatPrice,
   IP_ROUTE_LABEL,
 } from "@/lib/format";
@@ -103,6 +105,9 @@ export function PlanCard({
           )}
           <span className="text-xl font-semibold">
             {formatPrice(plan.priceCents, plan.currency)}
+          </span>
+          <span className="block text-xs text-muted tabular-nums">
+            {formatPerGb(centsPerGb(plan), plan.currency)}
           </span>
         </p>
       </div>

@@ -17,6 +17,7 @@ import {
 } from "@/lib/format";
 import { IpRouteNote } from "@/components/ip-route-note";
 import { AddToCart } from "@/components/add-to-cart";
+import { BuyBar } from "@/components/buy-bar";
 import { toCartPlan } from "@/components/plan-card";
 import { JsonLd } from "@/components/json-ld";
 import { CoverageMap } from "@/components/coverage-map";
@@ -237,8 +238,11 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           )}
         </div>
 
-        <aside className="h-fit rounded-2xl border border-line bg-card p-6 lg:sticky lg:top-24">
-          <p className="text-sm text-muted">Total</p>
+        <aside
+          id="buy-box"
+          className="h-fit rounded-2xl border border-line bg-card p-6 lg:sticky lg:top-24"
+        >
+          <p className="text-sm text-muted">Total (USD)</p>
           <p className="text-4xl font-semibold tracking-tight">
             {plan.compareAtCents && (
               <span className="mr-2 text-xl font-normal text-muted line-through">
@@ -265,6 +269,15 @@ export default async function PlanPage({ params }: PageProps<"/plan/[code]">) {
           </ul>
         </aside>
       </div>
+      <BuyBar
+        plan={toCartPlan(plan)}
+        title={`${plan.coverageName} · ${formatData(plan.dataMb, plan.daily)}, ${formatDays(plan.days)}`}
+        price={formatPrice(plan.priceCents, plan.currency)}
+        wasPrice={
+          plan.compareAtCents ? formatPrice(plan.compareAtCents) : undefined
+        }
+        targetId="buy-box"
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Plan } from "@/lib/catalog";
 import {
+  centsPerGb,
   formatData,
   formatDays,
   IP_ROUTE_LABEL,
@@ -16,6 +17,8 @@ const dayKeyOf = (p: Plan) => (p.daily ? "daily" : `d${p.days}`);
 const dataKeyOf = (p: Plan) => `${p.daily ? "day" : "total"}-${p.dataMb}`;
 
 type Coverage = "all" | PlanGroup;
+type Sort = "price" | "value" | "data";
+const SORTS: Sort[] = ["price", "value", "data"];
 const DEFAULTS = {
   coverage: "all" as Coverage,
   days: "all",
@@ -31,6 +34,9 @@ function tripStops(longest: number): number[] {
   if (longest > stops[stops.length - 1]) stops.push(longest);
   return stops;
 }
+
+/** sessionStorage key for the list's scroll position, saved when a plan is opened. */
+const SCROLL_KEY = "plan-grid-scroll";
 
 /** Percentage position of slider step i out of n steps, for the track fill and labels. */
 const pct = (i: number, n: number) => (n <= 1 ? 0 : (i / (n - 1)) * 100);
@@ -100,7 +106,7 @@ export function PlanGrid({
   const [days, setDays] = useState(DEFAULTS.days);
   const [dataKey, setDataKey] = useState(DEFAULTS.data);
   const [ip, setIp] = useState<IpRoute | "any">(DEFAULTS.ip);
-  const [sort, setSort] = useState<"price" | "data">("price");
+  const [sort, setSort] = useState<Sort>("price");
 
   // Coverage choices with counts, for country pages that mix plan kinds.
   const groups = useMemo(() => {
@@ -213,7 +219,9 @@ export function PlanGrid({
         ? a.priceCents - b.priceCents ||
           Number(a.kind !== "country") - Number(b.kind !== "country") ||
           a.days - b.days
-        : b.dataMb - a.dataMb || a.priceCents - b.priceCents;
+        : sort === "value"
+          ? centsPerGb(a) - centsPerGb(b) || a.priceCents - b.priceCents
+          : b.dataMb - a.dataMb || a.priceCents - b.priceCents;
     if (helping) {
       // Plans that cover the whole trip with at least the data chosen.
       return byIp
@@ -266,6 +274,99 @@ export function PlanGrid({
       minor: d === 7,
     }));
   const dataMid = Math.floor((dataSteps.length - 1) / 2);
+
+  // ---- Keep the shopper's choices in the address bar ----
+  // Filters, sort, "Show all" and the helper's sliders are written to the
+  // query string, so Back from a plan page (and a shared link) brings the
+  // same list back. Scroll position is restored too.
+  const restored = useRef(false);
+  const grid = useRef<HTMLDivElement>(null);
+  // Reading the address bar can only happen in the browser, after the first
+  // render, so this effect sets state once on load.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const cov = q.get("cov");
+    if (cov && ["country", "regional", "global"].includes(cov))
+      setCoverage(cov as Coverage);
+    if (q.get("days")) setDays(q.get("days")!);
+    if (q.get("data")) setDataKey(q.get("data")!);
+    const ipq = q.get("ip");
+    if (ipq === "hk" || ipq === "local") setIp(ipq);
+    const sq = q.get("sort") as Sort | null;
+    if (sq && SORTS.includes(sq)) setSort(sq);
+    if (q.get("all") === "1") setExpanded(true);
+    if (q.get("help") === "1" && canHelp) {
+      const t = daySteps.indexOf(Number(q.get("trip")));
+      const n = dataSteps.indexOf(Number(q.get("need")));
+      if (t >= 0) setDayIdx(t);
+      if (n >= 0) setDataIdx(n);
+      opened.current = true; // don't move focus into the helper on load
+      setHelping(true);
+    }
+    restored.current = true;
+    // Back from a plan page: return to where the shopper was in the list.
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? "null");
+      sessionStorage.removeItem(SCROLL_KEY);
+      if (saved?.url === window.location.pathname + window.location.search)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => window.scrollTo(0, saved.y)),
+        );
+    } catch {
+      // Storage can be blocked; the list still works without it.
+    }
+    // Runs once, after the first render, with the plans this page was built from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (!restored.current) return;
+    const q = new URLSearchParams(window.location.search);
+    const set = (k: string, v: string | false) =>
+      v ? q.set(k, v) : q.delete(k);
+    set("cov", coverage !== DEFAULTS.coverage && coverage);
+    set("days", !helping && daysActive !== DEFAULTS.days && daysActive);
+    set("data", !helping && dataActive !== DEFAULTS.data && dataActive);
+    set("ip", ipActive !== DEFAULTS.ip && ipActive);
+    set("sort", sort !== "price" && sort);
+    set("all", expanded && "1");
+    set("help", helping && "1");
+    set("trip", helping && String(tripDays));
+    set("need", helping && dataSteps.length > 1 && String(needMb));
+    const search = q.toString();
+    const url = window.location.pathname + (search ? `?${search}` : "");
+    if (url !== window.location.pathname + window.location.search)
+      window.history.replaceState(window.history.state, "", url);
+  }, [
+    coverage,
+    daysActive,
+    dataActive,
+    ipActive,
+    sort,
+    expanded,
+    helping,
+    tripDays,
+    needMb,
+    dataSteps.length,
+  ]);
+
+  /** Remembers the scroll position when the shopper opens a plan from the list. */
+  const rememberScroll = (e: React.MouseEvent) => {
+    if (!(e.target as HTMLElement).closest("a")) return;
+    try {
+      sessionStorage.setItem(
+        SCROLL_KEY,
+        JSON.stringify({
+          url: window.location.pathname + window.location.search,
+          y: window.scrollY,
+        }),
+      );
+    } catch {
+      // Storage can be blocked; nothing to remember then.
+    }
+  };
 
   const visible =
     initialLimit && !expanded ? shown.slice(0, initialLimit) : shown;
@@ -347,10 +448,11 @@ export function PlanGrid({
         <Menu
           label="Sort"
           value={sort}
-          onChange={(v) => setSort(v as "price" | "data")}
+          onChange={(v) => setSort(v as Sort)}
           changed={false}
           options={[
             { key: "price", label: "Lowest price" },
+            { key: "value", label: "Best value (per GB)" },
             { key: "data", label: "Most data" },
           ]}
         />
@@ -520,7 +622,11 @@ export function PlanGrid({
             : "No plans match these filters."}
         </p>
       ) : (
-        <div className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          ref={grid}
+          onClickCapture={rememberScroll}
+          className="grid gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {visible.map((p) => (
             <PlanCard
               key={p.code}

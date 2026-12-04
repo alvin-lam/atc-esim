@@ -30,14 +30,22 @@ async function reservedByOpenCheckouts(): Promise<number> {
   try {
     const since = Math.floor(Date.now() / 1000) - (CHECKOUT_MINUTES + 1) * 60;
     let total = 0;
-    for await (const session of stripe().checkout.sessions.list({ status: "open", created: { gte: since }, limit: 100 })) {
+    for await (const session of stripe().checkout.sessions.list({
+      status: "open",
+      created: { gte: since },
+      limit: 100,
+    })) {
       for (const l of decodeLines(session.metadata?.lines)) {
-        if (Number.isFinite(l.wholesaleCents) && Number.isFinite(l.quantity)) total += l.wholesaleCents * l.quantity;
+        if (Number.isFinite(l.wholesaleCents) && Number.isFinite(l.quantity))
+          total += l.wholesaleCents * l.quantity;
       }
     }
     return total;
   } catch (err) {
-    console.error("[checkout] could not list open checkouts; not holding any balance", err);
+    console.error(
+      "[checkout] could not list open checkouts; not holding any balance",
+      err,
+    );
     return 0;
   }
 }
@@ -123,7 +131,10 @@ export async function POST(req: NextRequest) {
   // Checkouts still open could each be paid, so the balance they would use is
   // held back: several shoppers at once can't add up to more than the balance.
   try {
-    const [balance, reserved] = await Promise.all([getBalanceCents(), reservedByOpenCheckouts()]);
+    const [balance, reserved] = await Promise.all([
+      getBalanceCents(),
+      reservedByOpenCheckouts(),
+    ]);
     if (balance - reserved < wholesaleTotal) {
       console.error(
         `[checkout] ROAM balance ${balance} minus ${reserved} held for open checkouts < required ${wholesaleTotal}`,
@@ -139,38 +150,67 @@ export async function POST(req: NextRequest) {
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || req.nextUrl.origin;
   const metadata = { lines: encodeLines(lines) };
 
+  // Shoppers tick a box on Stripe's page confirming their phone works with
+  // eSIM and that installed eSIMs can't be refunded. A ticked box is stronger
+  // proof than small print if a charge is disputed. Stripe needs a Terms URL in
+  // the account's public details for this; if it ever refuses, checkout goes
+  // ahead without the box rather than failing.
+  const consent = {
+    consent_collection: { terms_of_service: "required" as const },
+    custom_text: {
+      terms_of_service_acceptance: {
+        message: `My phone is unlocked and supports eSIM. I agree to the [Terms](${origin}/terms), including no refunds once the eSIM is installed or activated, and a 20% restocking fee on earlier refunds.`,
+      },
+    },
+  };
+
   let session: Awaited<
     ReturnType<ReturnType<typeof stripe>["checkout"]["sessions"]["create"]>
   >;
-  try {
-    session = await stripe().checkout.sessions.create({
-      mode: "payment",
-      // A short window keeps the balance held for open checkouts close to real demand.
-      expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
-      line_items: lines.map((l) => ({
-        quantity: l.quantity,
-        price_data: {
-          currency: l.plan.currency.toLowerCase(),
-          unit_amount: l.plan.priceCents,
-          product_data: {
-            name: `${l.plan.coverageName} eSIM`,
-            description: [
-              formatData(l.plan.dataMb, l.plan.daily),
-              formatDays(l.plan.days),
-              l.plan.ipRoute && IP_ROUTE_LABEL[l.plan.ipRoute],
-              l.plan.code,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            metadata: { plan_code: l.code },
-          },
+  const params: Parameters<
+    ReturnType<typeof stripe>["checkout"]["sessions"]["create"]
+  >[0] = {
+    mode: "payment",
+    // A short window keeps the balance held for open checkouts close to real demand.
+    expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60,
+    line_items: lines.map((l) => ({
+      quantity: l.quantity,
+      price_data: {
+        currency: l.plan.currency.toLowerCase(),
+        unit_amount: l.plan.priceCents,
+        product_data: {
+          name: `${l.plan.coverageName} eSIM`,
+          description: [
+            formatData(l.plan.dataMb, l.plan.daily),
+            formatDays(l.plan.days),
+            l.plan.ipRoute && IP_ROUTE_LABEL[l.plan.ipRoute],
+            l.plan.code,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          metadata: { plan_code: l.code },
         },
-      })),
-      metadata,
-      payment_intent_data: { metadata, description: `${STORE_NAME} order` },
-      success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/cart`,
-    });
+      },
+    })),
+    metadata,
+    payment_intent_data: { metadata, description: `${STORE_NAME} order` },
+    success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/cart`,
+  };
+  try {
+    try {
+      session = await stripe().checkout.sessions.create({
+        ...params,
+        ...consent,
+      });
+    } catch (err) {
+      if (!/terms of service|terms_of_service/i.test(String(err))) throw err;
+      console.error(
+        "[checkout] consent box refused; continuing without it",
+        err,
+      );
+      session = await stripe().checkout.sessions.create(params);
+    }
   } catch (err) {
     console.error("[checkout] Stripe session failed", err);
     return error(UNAVAILABLE, 503);
