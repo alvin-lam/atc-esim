@@ -431,7 +431,16 @@ function EsimCard({
               />
               <span>
                 I understand this eSIM can be installed only once, and I
-                won&apos;t delete it from my phone.
+                won&apos;t delete it from my phone. Installed eSIMs can&apos;t
+                be refunded or exchanged; see the{" "}
+                <Link
+                  href="/faq#refunds"
+                  target="_blank"
+                  className="font-medium text-brand underline underline-offset-2"
+                >
+                  Refund Policy
+                </Link>
+                .
               </span>
             </label>
           )}
