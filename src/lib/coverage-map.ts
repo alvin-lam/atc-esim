@@ -182,13 +182,15 @@ export function zoomOnly(covered: Covered[], mode: MapMode): Covered[] {
  * polar islands don't stretch a regional frame. Those parts are still drawn;
  * they just don't decide where the map is centred.
  */
-function mainland(f: CountryFeature): CountryFeature {
+function mainland(f: CountryFeature, minShare = 0): CountryFeature {
   if (f.geometry.type !== "MultiPolygon") return f;
   const parts = f.geometry.coordinates.map((coords) => {
     const poly: Polygon = { type: "Polygon", coordinates: coords };
     return { coords, area: geoArea(poly), centre: geoCentroid(poly) };
   });
   const largest = parts.reduce((a, b) => (b.area > a.area ? b : a));
+  // With minShare, pieces smaller than that share of the land are left out too.
+  const minArea = minShare * parts.reduce((sum, p) => sum + p.area, 0);
   const MAX_DISTANCE = 0.45; // radians, about 26 degrees of arc
   // Polar islands (Svalbard, the Canadian Arctic) are left out too: the regional
   // Mercator view stretches high latitudes so much that they'd zoom the map out.
@@ -197,7 +199,8 @@ function mainland(f: CountryFeature): CountryFeature {
       (p) =>
         p === largest ||
         (geoDistance(p.centre, largest.centre) <= MAX_DISTANCE &&
-          Math.abs(p.centre[1]) <= 68),
+          Math.abs(p.centre[1]) <= 68 &&
+          p.area >= minArea),
     )
     .map((p) => p.coords);
   return { ...f, geometry: { type: "MultiPolygon", coordinates: near } };
@@ -417,22 +420,26 @@ function partFeature(
 }
 
 /**
- * A Mercator projection centred on one place with some of its neighbors around
- * it. Overseas parts are left out of the frame (see `mainland`), a frame that
- * crosses the 180th meridian (New Zealand, Fiji) is rotated to stay in one
- * piece, and very small places get a minimum frame.
+ * A Mercator projection centred on one place with a thin margin of neighbors
+ * and sea around it. Overseas parts are left out of the frame (see
+ * `mainland`), and so are islands under 0.5% of the place's land, so a speck
+ * like South Africa's Prince Edward Islands doesn't zoom the map out (they
+ * are still drawn when they fall inside it; Tasmania, Sicily and Mallorca stay
+ * in). A frame that crosses the 180th meridian (New Zealand, Fiji) is rotated
+ * to stay in one piece, and very small places get a minimum frame.
  */
 function countryProjection(land: CountryFeature): {
   projection: GeoProjection;
   span: number;
 } {
   const { width, height } = MAP_SIZE.zoom;
-  const [[x0, y0], [x1raw, y1]] = geoBounds(mainland(land));
+  const [[x0, y0], [x1raw, y1]] = geoBounds(mainland(land, 0.005));
   const x1 = x1raw < x0 ? x1raw + 360 : x1raw;
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
-  const dx = Math.max((x1 - x0) * 1.6, 0.12) / 2;
-  const dy = Math.max((y1 - y0) * 1.6, 0.07) / 2;
+  const ZOOM = 1.15; // the frame is the place's size times this
+  const dx = Math.max((x1 - x0) * ZOOM, 0.12) / 2;
+  const dy = Math.max((y1 - y0) * ZOOM, 0.07) / 2;
   const frame: Feature = {
     type: "Feature",
     properties: {},
@@ -460,6 +467,25 @@ function countryProjection(land: CountryFeature): {
     ]);
   return { projection, span: dx * 2 };
 }
+
+/**
+ * State, province, canton and region lines inside 20 countries (US, Canada,
+ * Australia, Mexico, Brazil, Argentina, Germany, Switzerland, Austria, Spain,
+ * Italy, France, UK, Japan, China, India, Malaysia, UAE, South Africa, New
+ * Zealand), keyed by ISO code. Built from Natural Earth by
+ * scripts/build-admin1-lines.sh; loaded only for country maps.
+ */
+let adminLines: Promise<Record<string, FeatureCollection>> | undefined;
+const loadAdminLines = () =>
+  (adminLines ??= import("@/assets/admin1-lines.json").then((m) => {
+    const t = m.default as unknown as Topology;
+    return Object.fromEntries(
+      Object.entries(t.objects).map(([code, obj]) => [
+        code,
+        feature(t, obj) as FeatureCollection,
+      ]),
+    );
+  }));
 
 /** The map for a country or territory page, or null when there's no outline for it. */
 export async function countrySvg(
@@ -493,6 +519,13 @@ export async function countrySvg(
     if (d)
       land += `<path d="${d}" fill="${COLORS.covered}" data-n="${esc(place.name)}" data-s="c"/>`;
   }
+  // Inner lines sit on top, slightly fainter than country borders, and let
+  // hover and tap pass through to the country underneath.
+  const lines = own && (await loadAdminLines())[place.code];
+  const inner = lines ? (path(lines) ?? "") : "";
+  const innerSvg = inner
+    ? `<path d="${inner}" fill="none" stroke="${COLORS.border}" stroke-opacity="0.85" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"${high ? ' vector-effect="non-scaling-stroke"' : ""}/>`
+    : "";
   const { width, height } = MAP_SIZE.zoom;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">` +
@@ -500,6 +533,7 @@ export async function countrySvg(
     (high
       ? `<g stroke="${COLORS.border}" stroke-width="1" stroke-linejoin="round">${land.replaceAll("<path ", '<path vector-effect="non-scaling-stroke" ')}</g>`
       : `<g stroke="${COLORS.border}" stroke-width="0.8" stroke-linejoin="round">${land}</g>`) +
+    innerSvg +
     `</svg>`
   );
 }
