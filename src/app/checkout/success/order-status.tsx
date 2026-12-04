@@ -294,9 +294,15 @@ function EsimCard({
               <button
                 type="button"
                 onClick={() =>
-                  saveQr(esim.qrSvg!, esim.iccid || String(index + 1))
+                  saveInstructions({
+                    qrSvg: esim.qrSvg!,
+                    planName: esim.planName,
+                    orderId,
+                    iccid: esim.iccid,
+                    fileName: `esim-${orderId}${total > 1 ? `-${index + 1}` : ""}`,
+                  })
                 }
-                title="Save the QR code as an image"
+                title="Save the QR code, install steps and guide link as one image"
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-2 hover:border-ink/40"
               >
                 <svg
@@ -311,7 +317,7 @@ function EsimCard({
                 >
                   <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
                 </svg>
-                Save QR
+                Save image
               </button>
               <a
                 href={selfEmail(orderId)}
@@ -507,11 +513,153 @@ function selfEmail(orderId: string): string {
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-/** Downloads the QR code as an SVG file. */
-function saveQr(svg: string, name: string) {
+/** The install steps saved with the QR code, written for any phone. */
+const SAVED_STEPS = [
+  "Scan this QR code with the phone you'll travel with, using its camera or its eSIM settings. Install it while you have Wi-Fi.",
+  'Label the new line "Travel" and keep your main line for calls and texts.',
+  "When you arrive, set Travel as the data line and turn on data roaming for it.",
+];
+
+/**
+ * Draws one PNG with the QR code, the plan and order number, the three
+ * install steps and the link to the full guide, and downloads it. Made in the
+ * browser, so nothing is sent to the server.
+ */
+async function saveInstructions({
+  qrSvg,
+  planName,
+  orderId,
+  iccid,
+  fileName,
+}: {
+  qrSvg: string;
+  planName: string;
+  orderId: string;
+  iccid?: string;
+  fileName: string;
+}) {
+  const W = 1080;
+  const PAD = 72;
+  const QR = 560;
+  const font = (size: number, weight = 400) =>
+    `${weight} ${size}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const guideUrl = `${window.location.origin}/install-guide`;
+
+  const qr = new Image();
+  const qrUrl = URL.createObjectURL(
+    // A set size keeps the code sharp, and some browsers won't draw an SVG without one.
+    new Blob([qrSvg.replace("<svg ", `<svg width="${QR}" height="${QR}" `)], {
+      type: "image/svg+xml",
+    }),
+  );
+  await new Promise<void>((resolve, reject) => {
+    qr.onload = () => resolve();
+    qr.onerror = reject;
+    qr.src = qrUrl;
+  });
+
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
+  /** Splits text into lines that fit the given width. */
+  const wrap = (text: string, width: number) => {
+    const lines: string[] = [];
+    let line = "";
+    for (const word of text.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width > width && line) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+
+  // Lay out once to find the height, then draw.
+  const draw = (paint: boolean) => {
+    let y = PAD;
+    const text = (
+      t: string,
+      size: number,
+      color: string,
+      weight = 400,
+      x = PAD,
+    ) => {
+      ctx.font = font(size, weight);
+      if (paint) {
+        ctx.fillStyle = color;
+        ctx.fillText(t, x, y + size);
+      }
+      y += size * 1.4;
+    };
+    text("Your travel eSIM", 52, "#14171c", 600);
+    text(planName, 34, "#14171c", 500);
+    text(
+      `Order ${orderId}${iccid ? `  ·  ICCID ${iccid}` : ""}`,
+      26,
+      "#5d6470",
+    );
+    y += 28;
+    if (paint) {
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#e5e2da";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect((W - QR) / 2 - 24, y, QR + 48, QR + 48, 28);
+      ctx.fill();
+      ctx.stroke();
+      ctx.drawImage(qr, (W - QR) / 2, y + 24, QR, QR);
+    }
+    y += QR + 48 + 48;
+    text("How to install", 36, "#14171c", 600);
+    y += 8;
+    SAVED_STEPS.forEach((step, i) => {
+      ctx.font = font(30);
+      const lines = wrap(step, W - PAD * 2 - 64);
+      if (paint) {
+        ctx.fillStyle = "#0e5a4b";
+        ctx.beginPath();
+        ctx.arc(PAD + 22, y + 22, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = font(26, 600);
+        ctx.textAlign = "center";
+        ctx.fillText(String(i + 1), PAD + 22, y + 31);
+        ctx.textAlign = "left";
+      }
+      for (const l of lines) text(l, 30, "#3f4650", 400, PAD + 64);
+      y += 18;
+    });
+    y += 16;
+    text("Full instructions for iPhone and Android:", 28, "#14171c", 600);
+    text(guideUrl, 28, "#0e5a4b", 500);
+    y += 12;
+    ctx.font = font(24);
+    for (const l of wrap(
+      "Don't delete this eSIM. It can be installed only once. Turn it off instead.",
+      W - PAD * 2,
+    ))
+      text(l, 24, "#92400e");
+    return y + PAD - 24;
+  };
+
+  canvas.width = W;
+  canvas.height = 10;
+  const H = Math.ceil(draw(false));
+  canvas.width = W;
+  canvas.height = H;
+  ctx.fillStyle = "#f6f4ef";
+  ctx.fillRect(0, 0, W, H);
+  draw(true);
+  URL.revokeObjectURL(qrUrl);
+
+  const blob = await new Promise<Blob | null>((r) =>
+    canvas.toBlob(r, "image/png"),
+  );
+  if (!blob) return;
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  a.download = `esim-qr-${name}.svg`;
+  a.href = URL.createObjectURL(blob);
+  a.download = `${fileName}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
