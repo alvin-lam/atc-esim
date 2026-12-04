@@ -44,7 +44,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "calls-sms",
         q: "Do plans include calls and texts?",
         a: [
-          "Most plans are data only, with no local phone number. A few global plans include call minutes and SMS, and their plan pages say so. You can still use apps like WhatsApp, FaceTime and iMessage over data.",
+          "Our plans are data only, with no local phone number. You can still use apps like WhatsApp, FaceTime and iMessage over data.",
         ],
       },
       {

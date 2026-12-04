@@ -101,6 +101,14 @@ const REGION_NAMES: Record<string, string> = {
   "Global (160+ areas)": "Global Max",
 };
 
+/**
+ * ROAM regions we don't sell, by ROAM's name. Their plans are left out of the
+ * catalog, so they have no pages, don't appear in search and can't be bought.
+ * Global Max ("Global (160+ areas)") is held back until ROAM explains where its
+ * phone number for calls and SMS comes from.
+ */
+const HIDDEN_REGIONS = new Set(["Global (160+ areas)"]);
+
 const countryName = (code: string, roamName: string) =>
   tidyPlaceName(COUNTRY_NAMES[code] ?? roamName);
 
@@ -235,7 +243,7 @@ function toPlan(p: RoamProduct): Plan {
 }
 
 /** Full catalog, cached for an hour so pages don't hit the API on every request. */
-export const getCatalog = unstable_cache(loadCatalog, ["catalog-v15"], {
+export const getCatalog = unstable_cache(loadCatalog, ["catalog-v16"], {
   revalidate: 3600,
   tags: ["catalog"],
 });
@@ -301,6 +309,7 @@ async function buildCatalog(): Promise<Catalog> {
   const products = await listAllProducts();
   const plans = products
     .filter((p) => p.currency === "USD" && p.retailPriceCents > 0)
+    .filter((p) => !HIDDEN_REGIONS.has(regionNameFromProduct(p.name)))
     .map(toPlan)
     .sort((a, b) => a.priceCents - b.priceCents);
 
