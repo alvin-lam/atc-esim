@@ -70,7 +70,7 @@ const sections: { title: string; items: Faq[] }[] = [
         id: "delivery",
         q: "When do I get my eSIM?",
         a: [
-          "Right after payment. Your QR code appears on the confirmation page, usually within a minute. Bookmark that page: it is your copy of the QR code. Your Stripe payment receipt is emailed to you but does not contain the QR code. If you lose the page, use Find My eSIM with your order number and the email you paid with.",
+          "Right after payment. Your QR code appears on the confirmation page, usually within a minute. Bookmark that page: it is your copy of the QR code. Your Stripe payment receipt is emailed to you but does not contain the QR code. If you lose the page, use Find My eSIM with your order number or your eSIM's ICCID, plus the email you paid with.",
         ],
       },
       {
@@ -102,6 +102,14 @@ const sections: { title: string; items: Faq[] }[] = [
           "Your order page shows the data left, days left and when your plan ends, once the eSIM is active. Open it from your bookmark or from Find My eSIM. The numbers can run a few hours behind.",
           "Your phone also tracks it. On iPhone, go to Settings > Cellular (or Mobile Data) and look at the data used by the eSIM line. On Android, go to Settings > Network & internet > SIMs, choose the eSIM, then open its data usage. Menu names vary by phone maker.",
           "Your phone shows data used, not data left, so compare it with your plan's data amount. The count adds up from the last time the statistics were reset, so reset them before your trip (on iPhone, Reset Statistics is at the bottom of the Cellular screen). Your phone's count can differ slightly from the network's.",
+        ],
+      },
+      {
+        id: "lost-order",
+        q: "I lost my order page. How do I get my QR code back?",
+        a: [
+          "Use Find My eSIM. Enter your order number (it starts with ALL-ORD) or your eSIM's ICCID, plus the email you paid with, and accept the Terms and Privacy Policy.",
+          "The ICCID is the 18 to 22 digit number of your eSIM, usually starting with 89. On iPhone, find it in Settings > General > About, under your Travel line. On Android, look under Settings > About phone > SIM status (or Status information > SIM card status on Samsung), then choose the eSIM. It is also printed on the eSIM image you saved from your order page.",
         ],
       },
       {

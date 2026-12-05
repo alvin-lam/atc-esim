@@ -5,7 +5,8 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Find My eSIM",
-  description: "Lost your eSIM QR code? Enter your order number and the email you paid with to get back to your order page.",
+  description:
+    "Lost your eSIM QR code? Enter your order number or ICCID and the email you paid with to get back to your order page.",
   path: "/find-my-esim",
 });
 
@@ -14,7 +15,7 @@ export default function FindMyEsimPage() {
     <div className="mx-auto max-w-xl px-4 pt-12 sm:px-6">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Find My eSIM</h1>
       <p className="mt-2 text-muted">
-        Lost your QR code? Enter your order number and the email you paid with, and we&apos;ll take you back to your
+        Lost your QR code? Enter your order number or your eSIM&apos;s ICCID and the email you paid with, and we&apos;ll take you back to your
         order page.
       </p>
 
